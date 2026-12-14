@@ -20,6 +20,7 @@ import {
   SafetyNote,
   Screen,
   SectionTitle,
+  confirmDialog,
   fmtDateTime,
 } from './ui';
 import { IconJournal } from './icons';
@@ -285,7 +286,7 @@ export default function ThoughtJournal() {
   };
 
   const remove = async (id: string) => {
-    if (!uid || !window.confirm('Delete this note?')) return;
+    if (!uid || !(await confirmDialog('Delete this note?'))) return;
     setError(null);
     try {
       await deleteItem(uid, 'thoughtRecords', id);
