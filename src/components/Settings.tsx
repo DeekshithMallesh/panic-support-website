@@ -8,7 +8,9 @@ import { useAppearance } from '../context/AppearanceContext';
 import {
   exportUserData,
   getUserDoc,
+  importUserData,
   setUserDoc,
+  validateImportData,
   wipeUserData,
 } from '../lib/db';
 import type { PlanDoc, SupportMessageTemplate, TrustedContact } from '../types';
@@ -73,7 +75,7 @@ const emergencyContactsStorageKey = (uid: string | null) =>
   `psw_emergency_contacts_${uid ?? 'guest'}`;
 
 export default function Settings() {
-  const { user, logOut, updateNickname } = useAuth();
+  const { user, logOut, updateNickname, deleteAccount } = useAuth();
   const { theme, fontSize, setTheme, setFontSize } = useAppearance();
   const uid = user?.uid ?? null;
   const { enabled: syncedSettings, error: syncError } = useSyncedSettings(uid);
@@ -135,6 +137,12 @@ export default function Settings() {
   const [wipeBusy, setWipeBusy] = useState(false);
   const [wipeError, setWipeError] = useState('');
   const [confirmWipe, setConfirmWipe] = useState(false);
+  const [importPreview, setImportPreview] = useState<Record<string, Record<string, unknown>[]> | null>(null);
+  const [importMsg, setImportMsg] = useState('');
+  const [deleteWord, setDeleteWord] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [wipeWord, setWipeWord] = useState('');
   const [reminder, setReminder] = useState<CheckInReminderSettings>(() =>
     readCheckInReminder(),
@@ -708,6 +716,56 @@ export default function Settings() {
     } finally {
       if (url) URL.revokeObjectURL(url);
       setExportBusy(false);
+    }
+  };
+
+  const onImportFile = async (file: File | undefined) => {
+    setImportMsg('');
+    setExportError('');
+    setImportPreview(null);
+    if (!file) return;
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      setImportPreview(validateImportData(parsed));
+    } catch (e) {
+      setExportError(e instanceof Error ? e.message : 'That file could not be read as a JSON backup.');
+    }
+  };
+
+  const doImport = async () => {
+    if (!uid || !importPreview || exportBusy) return;
+    setExportBusy(true);
+    setExportError('');
+    try {
+      const counts = await importUserData(uid, importPreview);
+      const total = Object.values(counts).reduce((a, b) => a + b, 0);
+      setImportMsg(`Restored ${total} records (${Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join(', ')}). Reload to see everything.`);
+      setImportPreview(null);
+    } catch {
+      setExportError('Restore failed part-way. Check your connection and try again — restoring again will not duplicate records.');
+    } finally {
+      setExportBusy(false);
+    }
+  };
+
+  const doDeleteAccount = async () => {
+    if (!uid || deleteBusy || deleteWord !== 'DELETE') return;
+    setDeleteBusy(true);
+    setDeleteError('');
+    try {
+      await wipeUserData(uid);
+    } catch {
+      setDeleteError('Your stored data could not be fully deleted, so the account was NOT deleted. Check your connection and try again.');
+      setDeleteBusy(false);
+      return;
+    }
+    try {
+      await deleteAccount(deletePassword || undefined);
+    } catch (e) {
+      setDeleteError(
+        `Your stored data was deleted, but the account itself could not be deleted yet (${e instanceof Error ? e.message : 'unknown error'}). Sign in again and retry to finish.`,
+      );
+      setDeleteBusy(false);
     }
   };
 
@@ -1667,6 +1725,30 @@ export default function Settings() {
               <GhostButton onClick={doExportCsv} disabled={exportBusy}>
                 Export episodes & mood logs (CSV)
               </GhostButton>
+              <label className="block text-sm text-mist-300">
+                Restore from a JSON backup
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  className="mt-1.5 block w-full text-sm"
+                  onChange={(e) => void onImportFile(e.target.files?.[0])}
+                />
+              </label>
+              {importPreview && (
+                <div className="rounded-2xl border border-glow-400/30 p-3.5">
+                  <p className="mb-2 text-sm text-mist-100">
+                    Backup contains: {Object.entries(importPreview).map(([k, v]) => `${k}: ${v.length}`).join(', ')}.
+                    Restoring merges into your account and will not duplicate records.
+                  </p>
+                  <div className="flex gap-2">
+                    <GhostButton onClick={() => setImportPreview(null)}>Cancel</GhostButton>
+                    <PrimaryButton onClick={() => void doImport()} disabled={exportBusy}>
+                      {exportBusy ? 'Restoring…' : 'Restore backup'}
+                    </PrimaryButton>
+                  </div>
+                </div>
+              )}
+              {importMsg && <p role="status" className="text-sm text-glow-300">{importMsg}</p>}
               {exportError && (
                 <p role="alert" className="text-sm text-rosesoft-300">
                   {exportError}
@@ -1739,6 +1821,41 @@ export default function Settings() {
             <p className="mb-1 text-sm text-mist-500">Signed in as</p>
             <p className="mb-4 text-sm font-medium text-mist-100">{user?.email}</p>
             <GhostButton onClick={() => logOut()}>Sign out</GhostButton>
+            <div className="mt-5 rounded-2xl border border-rosesoft-300/30 p-3.5">
+              <h4 className="mb-1 text-sm font-semibold text-rosesoft-300">Delete my account</h4>
+              <p className="mb-3 text-xs leading-relaxed text-mist-500">
+                Deletes all your stored data, then deletes the account itself.
+                You will be asked to re-authenticate. This cannot be undone.
+              </p>
+              <input
+                type="password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                placeholder="Your password (email sign-in only)"
+                autoComplete="current-password"
+                aria-label="Your password"
+                className="mb-2 w-full"
+              />
+              <input
+                type="text"
+                value={deleteWord}
+                onChange={(e) => setDeleteWord(e.target.value)}
+                placeholder="Type DELETE to confirm"
+                autoComplete="off"
+                spellCheck={false}
+                aria-label="Type DELETE to confirm account deletion"
+                className="mb-3 w-full"
+              />
+              <button
+                type="button"
+                onClick={() => void doDeleteAccount()}
+                disabled={deleteWord !== 'DELETE' || deleteBusy}
+                className="w-full rounded-2xl bg-rosesoft-300/80 px-4 py-2.5 text-sm font-semibold text-night-950 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {deleteBusy ? 'Deleting…' : 'Delete my account permanently'}
+              </button>
+              {deleteError && <p role="alert" className="mt-3 text-sm text-rosesoft-300">{deleteError}</p>}
+            </div>
           </Card>
         </div>
       </div>
