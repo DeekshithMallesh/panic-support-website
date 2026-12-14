@@ -22,6 +22,7 @@ vi.mock('../lib/db', () => ({
 
 describe('ThoughtJournal quick check-in & CBT validation', () => {
   beforeEach(() => {
+    window.localStorage.removeItem('psw_journal_draft');
     vi.mocked(addItem).mockReset();
     vi.mocked(addItem).mockResolvedValue({} as never);
   });
