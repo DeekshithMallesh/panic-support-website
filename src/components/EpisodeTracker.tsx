@@ -21,6 +21,7 @@ import {
   SafetyNote,
   Screen,
   SectionTitle,
+  confirmDialog,
   fmtDateTime,
 } from './ui';
 import { IconChart } from './icons';
@@ -141,7 +142,7 @@ export default function EpisodeTracker() {
   };
 
   const remove = async (id: string) => {
-    if (!uid || !window.confirm('Delete this episode record?')) return;
+    if (!uid || !(await confirmDialog('Delete this episode record?'))) return;
     setWriteError(null);
     try {
       await deleteItem(uid, 'episodes', id);
