@@ -364,3 +364,15 @@ html {
     transition-duration: 0.01ms !important;
   }
 }
+/* Accessibility pass (#148, #152, #156, #157, #139, #130):
+   - long words/URLs wrap instead of forcing horizontal scroll at 200% zoom
+   - media never overflows its container
+   - placeholders stay readable (not colour-alone, AA-leaning opacity)
+   - interactive elements keep a usable tap height where practical */
+p, li, dd, h1, h2, h3 { overflow-wrap: break-word; }
+img, video, iframe, svg { max-width: 100%; }
+::placeholder { color: var(--color-mist-600); opacity: 1; }
+button, [role='button'] { touch-action: manipulation; }
+@media (max-width: 380px) {
+  .tabbar-pad { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
+}
