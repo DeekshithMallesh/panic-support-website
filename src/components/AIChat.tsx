@@ -30,7 +30,7 @@ import {
 import { buildKeylessChatRequest, buildChatRequest } from '../lib/chatRequest';
 import { generateLocalCbtReply } from '../lib/localCbtCoach';
 import type { ChatMessage } from '../types';
-import { Card, EmptyState, PageHeader, SafetyNote, Screen } from './ui';
+import { Card, EmptyState, PageHeader, SafetyNote, Screen, confirmDialog } from './ui';
 import {
   IconChat,
   IconCheck,
@@ -330,6 +330,7 @@ export default function AIChat({
   const sendWithOverride = async (
     overrideText?: string,
     overrideKeylessId?: string,
+    opts?: { skipUserRecord?: boolean },
   ) => {
     const text = (overrideText ?? input).trim();
     if (!uid || !text || sending) return;
@@ -439,11 +440,13 @@ export default function AIChat({
           'I could not generate a reply just now. Please try again.';
       }
 
-      await addItem(uid, 'chatMessages', {
-        role: 'user',
-        content: text,
-        timestamp: now,
-      });
+      if (!opts?.skipUserRecord) {
+        await addItem(uid, 'chatMessages', {
+          role: 'user',
+          content: text,
+          timestamp: now,
+        });
+      }
       const assistantRef = await addItem(uid, 'chatMessages', {
         role: 'assistant',
         content: reply,
@@ -471,7 +474,7 @@ export default function AIChat({
   }, [allKeylessModels, activeKeyless.id]);
 
   const clearChat = async () => {
-    if (!uid || !window.confirm('Delete the whole chat history?')) return;
+    if (!uid || !(await confirmDialog('Delete the whole chat history?'))) return;
     stopSpeaking();
     recognitionRef.current?.abort();
     setError('');
@@ -722,8 +725,14 @@ export default function AIChat({
               </div>
             )}
 
-            {sortedMessages.map((m) => {
+            {sortedMessages.map((m, msgIndex) => {
               const isSpeakingThis = speakingId === m.id;
+              const isLastAssistant =
+                m.role === 'assistant' && msgIndex === sortedMessages.length - 1;
+              const lastUserText = [...sortedMessages]
+                .slice(0, msgIndex)
+                .reverse()
+                .find((x) => x.role === 'user')?.content;
               return (
                 <div
                   key={m.id}
@@ -765,6 +774,20 @@ export default function AIChat({
                           >
                             {copiedId === m.id ? 'Copied' : 'Copy'}
                           </button>
+                          {isLastAssistant && lastUserText && (
+                            <button
+                              type="button"
+                              disabled={sending}
+                              onClick={() =>
+                                void sendWithOverride(lastUserText, undefined, {
+                                  skipUserRecord: true,
+                                })
+                              }
+                              className="text-xs font-medium text-mist-500 hover:text-mist-100 disabled:opacity-50"
+                            >
+                              Regenerate
+                            </button>
+                          )}
                         </div>
                       ) : (
                         <span />
@@ -830,6 +853,17 @@ export default function AIChat({
               className="mx-3 mb-2 rounded-2xl border border-rosesoft-300/30 bg-rosesoft-300/10 px-3.5 py-2.5 text-xs text-rosesoft-300 sm:mx-4"
             >
               <p className="leading-relaxed">{error}</p>
+              {provider === 'own-key' && failedDraft && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void sendWithOverride(failedDraft)}
+                    className="rounded-xl border border-glow-400/40 bg-glow-500/15 px-3 py-1.5 font-semibold text-glow-300"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
               {provider === 'keyless' && failedDraft && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {nextFallbackModel.backend !== 'local' && (
