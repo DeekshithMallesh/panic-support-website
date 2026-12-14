@@ -543,6 +543,11 @@ export default function AIChat({
         <div className="flex min-h-0 flex-col rounded-3xl border border-night-700/80 bg-night-900/45 shadow-[0_10px_40px_rgba(0,0,0,0.12)]">
           {/* Compact Provider & Model Toolbar */}
           <div className="border-b border-night-700/70 px-3 py-2.5 sm:px-4">
+            <p className="mb-2 text-xs leading-relaxed text-mist-500">
+              {provider === 'keyless'
+                ? 'Keyless AI: free, no key needed — can be slow or rate-limited at busy times.'
+                : 'My API key: uses your saved OpenRouter key from Settings.'}
+            </p>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div
                 className="inline-flex rounded-2xl border border-night-700 bg-night-950/60 p-0.5"
