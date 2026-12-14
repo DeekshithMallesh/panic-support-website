@@ -388,6 +388,21 @@ function TechniqueCard({
     };
   }, []);
 
+  // Only one technique guide speaks at a time: when another card starts,
+  // this card resets its button without cancelling the new guide's voice.
+  useEffect(() => {
+    const onOtherStart = (e: Event) => {
+      const name = (e as CustomEvent<string>).detail;
+      if (name !== t.name) {
+        cancelledRef.current = true;
+        setPlayingAudio(false);
+        setActiveStep(null);
+      }
+    };
+    window.addEventListener('psw-guidance-start', onOtherStart);
+    return () => window.removeEventListener('psw-guidance-start', onOtherStart);
+  }, [t.name]);
+
   const stopSpeech = () => {
     cancelledRef.current = true;
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -397,6 +412,7 @@ function TechniqueCard({
 
   const speakFromStep = (startIndex: number) => {
     if (!available) return;
+    window.dispatchEvent(new CustomEvent('psw-guidance-start', { detail: t.name }));
     window.speechSynthesis.cancel();
     cancelledRef.current = false;
     setStepsOpen(true);
