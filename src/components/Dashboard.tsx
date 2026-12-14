@@ -15,6 +15,7 @@ import type {
   ThoughtRecord,
 } from '../types';
 import { addItem } from '../lib/db';
+import { localDateKey, streakOf } from '../lib/streak';
 import { MOTIVATIONAL_NOTES, MOTIVATIONAL_NOTES_BY_TONE } from '../data/motivationalNotes';
 import { SMALL_STEPS } from '../data/smallSteps';
 import {
@@ -54,25 +55,6 @@ const MOODS: { id: MoodLog['mood']; label: string; dot: string }[] = [
   { id: 'low', label: 'Low', dot: 'bg-rosesoft-300' },
 ];
 
-function localDateKey(date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function streakOf(days: Set<string>): number {
-  let streak = 0;
-  const d = new Date();
-  if (!days.has(localDateKey(d))) d.setDate(d.getDate() - 1);
-  while (true) {
-    const key = localDateKey(d);
-    if (!days.has(key)) break;
-    streak += 1;
-    d.setDate(d.getDate() - 1);
-  }
-  return streak;
-}
 
 export default function Dashboard({
   onTab,
