@@ -41,6 +41,7 @@ import {
   SafetyNote,
   Screen,
   SectionTitle,
+  confirmDialog,
   fmtDate,
 } from './ui';
 import { IconHands } from './icons';
@@ -178,7 +179,7 @@ export default function FaithCorner() {
   };
 
   const remove = async (id: string) => {
-    if (!uid || !window.confirm('Delete this entry?')) return;
+    if (!uid || !(await confirmDialog('Delete this entry?'))) return;
     setError(null);
     try {
       await deleteItem(uid, 'faithNotes', id);
