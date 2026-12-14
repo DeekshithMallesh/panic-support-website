@@ -3,7 +3,11 @@
  * Wraps Firebase Auth (email/password) and exposes friendly error messages.
  */
 import {
+  EmailAuthProvider,
   GithubAuthProvider,
+  deleteUser,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   createUserWithEmailAndPassword,
   getRedirectResult,
   onAuthStateChanged,
@@ -38,6 +42,7 @@ interface AuthContextValue {
   logOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updateNickname: (nickname: string) => Promise<void>;
+  deleteAccount: (password?: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
