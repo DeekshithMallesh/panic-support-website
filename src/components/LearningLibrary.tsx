@@ -12,6 +12,7 @@ import type { Favorite } from '../types';
 import {
   BOOK_RECS,
   LEARNING_RESOURCES,
+  GLOSSARY,
   type LearningResource,
 } from '../data/learning';
 import {
@@ -137,6 +138,15 @@ export default function LearningLibrary() {
             </p>
           ))}
         </div>
+
+        <Card className="mb-6">
+          <h3 className="font-semibold text-mist-100 mb-1.5">A moment to reflect</h3>
+          <p className="text-sm text-mist-300 leading-relaxed">{current.reflectionPrompt}</p>
+          <p className="mt-3 text-xs text-mist-600">
+            Source link last checked {current.sourceChecked}.{' '}
+            <a href={current.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-glow-300 underline">Official source</a>
+          </p>
+        </Card>
 
         <SectionTitle>Key takeaways</SectionTitle>
         <Card className="mb-6">
@@ -397,6 +407,28 @@ export default function LearningLibrary() {
           );
         })}
       </div>
+
+      <SectionTitle sub="Plain-language meanings for words used in these summaries.">
+        Glossary
+      </SectionTitle>
+      <Card className="mb-6">
+        <dl className="space-y-3">
+          {GLOSSARY.map((g) => (
+            <div key={g.term}>
+              <dt className="text-sm font-semibold text-mist-100">{g.term}</dt>
+              <dd className="text-sm text-mist-300 leading-relaxed">
+                {g.meaning}{' '}
+                <button type="button" className="text-glow-300 underline" onClick={() => {
+                  const r = LEARNING_RESOURCES.find((x) => x.id === g.resourceId);
+                  if (r) openResource(r);
+                }}>
+                  Read more
+                </button>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
 
       <SafetyNote />
     </Screen>
