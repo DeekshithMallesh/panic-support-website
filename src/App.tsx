@@ -7,16 +7,10 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AuthScreen from './components/AuthScreen';
 import Dashboard from './components/Dashboard';
-import EpisodeTracker from './components/EpisodeTracker';
-import FaithCorner from './components/FaithCorner';
-import LearningLibrary from './components/LearningLibrary';
-import PracticeStudio from './components/PracticeStudio';
-import Settings from './components/Settings';
 import TabBar from './components/TabBar';
-import ThoughtJournal from './components/ThoughtJournal';
 import { AppearanceProvider } from './context/AppearanceContext';
 import { IconHeart, IconHelp } from './components/icons';
-import { LogoMark } from './components/ui';
+import { LogoMark, SkeletonCard } from './components/ui';
 import type { MoreView, TabId } from './types';
 import { EmergencyNotification } from './components/EmergencyNotification';
 import { useCheckInReminder } from './hooks/useCheckInReminder';
@@ -27,6 +21,12 @@ import { syncOwnDirectorySummary } from './lib/adminSync';
 // Heavier, less frequently visited screens are split into their own chunks
 // and only downloaded the first time they are opened.
 const PanicMode = lazy(() => import('./components/PanicMode'));
+const EpisodeTracker = lazy(() => import('./components/EpisodeTracker'));
+const FaithCorner = lazy(() => import('./components/FaithCorner'));
+const LearningLibrary = lazy(() => import('./components/LearningLibrary'));
+const PracticeStudio = lazy(() => import('./components/PracticeStudio'));
+const Settings = lazy(() => import('./components/Settings'));
+const ThoughtJournal = lazy(() => import('./components/ThoughtJournal'));
 const AIChat = lazy(() => import('./components/AIChat'));
 const EmergencyMap = lazy(() =>
   import('./components/EmergencyMap').then((m) => ({ default: m.EmergencyMap })),
@@ -35,12 +35,14 @@ const AdminConsole = lazy(() => import('./components/AdminConsole'));
 
 function LoadingFallback() {
   return (
-    <div className="min-h-dvh flex items-center justify-center">
-      <div className="text-center">
-        <div className="flex justify-center mb-4">
-          <LogoMark size="lg" />
-        </div>
+    <div role="status" aria-label="Loading" className="mx-auto max-w-3xl px-4 pt-10">
+      <div className="mb-6 flex items-center gap-3">
+        <LogoMark size="md" />
         <p className="text-mist-500 text-sm">Settling into your space…</p>
+      </div>
+      <div className="space-y-3">
+        <SkeletonCard lines={3} />
+        <SkeletonCard lines={2} />
       </div>
     </div>
   );
