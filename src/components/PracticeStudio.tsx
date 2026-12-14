@@ -6,8 +6,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCollection } from '../hooks/useCollection';
-import { addItem } from '../lib/db';
-import type { PracticeSession } from '../types';
+import { addItem, deleteItem, updateItem } from '../lib/db';
+import type { ExposureStep, PracticeSession } from '../types';
 import { MEDITATIONS, type Meditation } from '../data/meditations';
 import {
   TECHNIQUES,
@@ -18,7 +18,7 @@ import {
 import CalmGames from './CalmGames';
 import { AdminNoteCards } from './AdminNoteCards';
 import { useSiteContent } from '../hooks/useSiteContent';
-import { Card, Chip, EmptyState, LoadErrorNotice, PageHeader, SafetyNote, Screen, SectionTitle } from './ui';
+import { Card, Chip, EmptyState, Field, GhostButton, LoadErrorNotice, PageHeader, PrimaryButton, SafetyNote, Screen, SectionTitle, confirmDialog } from './ui';
 import { IconLeaf, IconHeadphones, IconSearch } from './icons';
 
 function dayKey(date: Date) {
@@ -544,6 +544,114 @@ function TechniqueCard({
 
 export { SyncedMeditationCard };
 
+
+/** Guided exposure hierarchy: small chosen steps, rated and practised gently. */
+function ExposureHierarchy({ uid }: { uid: string | null }) {
+  const { items } = useCollection<ExposureStep>(uid, 'exposureSteps');
+  const steps = [...items].sort((a, b) => a.order - b.order || a.createdAt - b.createdAt);
+  const [title, setTitle] = useState('');
+  const [fear, setFear] = useState(3);
+  const [ratings, setRatings] = useState<Record<string, { before: number; after: number }>>({});
+  const [error, setError] = useState('');
+
+  const add = async () => {
+    if (!uid || !title.trim()) return;
+    try {
+      await addItem(uid, 'exposureSteps', {
+        title: title.trim(), fear, order: steps.length, attempts: [],
+      });
+      setTitle('');
+    } catch { setError('Could not save that step. Please try again.'); }
+  };
+  const move = async (index: number, dir: -1 | 1) => {
+    if (!uid) return;
+    const other = steps[index + dir];
+    if (!other) return;
+    try {
+      await updateItem(uid, 'exposureSteps', steps[index].id, { order: other.order });
+      await updateItem(uid, 'exposureSteps', other.id, { order: steps[index].order });
+    } catch { setError('Could not reorder steps. Please try again.'); }
+  };
+  const logAttempt = async (step: (typeof steps)[number]) => {
+    if (!uid) return;
+    const r = ratings[step.id] ?? { before: step.fear, after: step.fear };
+    try {
+      await updateItem(uid, 'exposureSteps', step.id, {
+        attempts: [...(step.attempts ?? []), { before: r.before, after: r.after, at: Date.now() }],
+      });
+    } catch { setError('Could not log that attempt. Please try again.'); }
+  };
+  const remove = async (step: (typeof steps)[number]) => {
+    if (!uid || !(await confirmDialog(`Delete the step "${step.title}"?`))) return;
+    try { await deleteItem(uid, 'exposureSteps', step.id); }
+    catch { setError('Could not delete that step. Please try again.'); }
+  };
+
+  return (
+    <div className="mt-10">
+      <SectionTitle sub="Build a ladder of small, chosen steps toward a feared situation. Start with the easiest. For intense steps, consider guidance from a professional — never force yourself.">
+        Exposure hierarchy
+      </SectionTitle>
+      <Card className="mb-4">
+        {steps.length === 0 ? (
+          <p className="mb-4 text-sm leading-relaxed text-mist-500">
+            No steps yet. An exposure hierarchy breaks a feared situation into small steps,
+            each rated by expected fear (0–10), so you can practise the easiest first and
+            notice fear easing over time.
+          </p>
+        ) : (
+          <ol className="mb-4 space-y-3">
+            {steps.map((step, i) => {
+              const r = ratings[step.id] ?? { before: step.fear, after: step.fear };
+              const last = step.attempts?.[step.attempts.length - 1];
+              return (
+                <li key={step.id} className="rounded-2xl border border-white/5 bg-night-900/50 p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-medium text-mist-100">
+                      {i + 1}. {step.title} <span className="text-mist-500">· expected fear {step.fear}/10</span>
+                    </p>
+                    <div className="flex gap-1">
+                      <button type="button" aria-label={`Move ${step.title} up`} disabled={i === 0} onClick={() => void move(i, -1)} className="min-h-9 rounded-full border border-white/10 px-2.5 text-xs text-mist-300 disabled:opacity-40">↑</button>
+                      <button type="button" aria-label={`Move ${step.title} down`} disabled={i === steps.length - 1} onClick={() => void move(i, 1)} className="min-h-9 rounded-full border border-white/10 px-2.5 text-xs text-mist-300 disabled:opacity-40">↓</button>
+                      <button type="button" onClick={() => void remove(step)} className="min-h-9 rounded-full border border-white/10 px-2.5 text-xs text-rosesoft-300">Delete</button>
+                    </div>
+                  </div>
+                  {last && (
+                    <p className="mt-1 text-xs text-mist-500">
+                      Practised {step.attempts.length} time{step.attempts.length === 1 ? '' : 's'} · last time fear {last.before} → {last.after}
+                    </p>
+                  )}
+                  <div className="mt-2 flex flex-wrap items-end gap-2">
+                    <label className="text-xs text-mist-500">
+                      Fear before (0–10)
+                      <input type="number" min={0} max={10} value={r.before} className="!w-20 ml-1"
+                        onChange={(e) => setRatings((cur) => ({ ...cur, [step.id]: { ...r, before: Number(e.target.value) } }))} />
+                    </label>
+                    <label className="text-xs text-mist-500">
+                      Fear after (0–10)
+                      <input type="number" min={0} max={10} value={r.after} className="!w-20 ml-1"
+                        onChange={(e) => setRatings((cur) => ({ ...cur, [step.id]: { ...r, after: Number(e.target.value) } }))} />
+                    </label>
+                    <GhostButton onClick={() => void logAttempt(step)}>Log practice attempt</GhostButton>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        <Field label="New step" hint="One small, specific step — for example: stand outside the shop for two minutes.">
+          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Describe the step" />
+        </Field>
+        <Field label={`Expected fear: ${fear}/10`}>
+          <input type="range" min={0} max={10} value={fear} onChange={(e) => setFear(Number(e.target.value))} />
+        </Field>
+        {error && <p role="alert" className="mb-2 text-sm text-rosesoft-300">{error}</p>}
+        <PrimaryButton onClick={() => void add()} disabled={!title.trim()}>Add step</PrimaryButton>
+      </Card>
+    </div>
+  );
+}
+
 export default function PracticeStudio() {
   const { user } = useAuth();
   const uid = user?.uid ?? null;
@@ -812,6 +920,8 @@ export default function PracticeStudio() {
           <AdminNoteCards items={visibleAdminNotes} badgeLabel="Practice update" />
         </div>
       )}
+
+      <ExposureHierarchy uid={uid} />
 
       <SafetyNote />
     </Screen>
