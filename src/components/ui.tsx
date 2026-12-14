@@ -1,7 +1,7 @@
 /**
  * Shared presentational pieces. Quiet cards, soft type, large touch targets.
  */
-import type { ReactNode } from 'react';
+import { Children, cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from 'react';
 
 export function Screen({
   children,
@@ -147,13 +147,21 @@ export function Field({
   hint?: string;
   className?: string;
 }) {
+  const hintId = useId();
+  const child = Children.only(children);
+  const described =
+    hint && isValidElement(child)
+      ? cloneElement(child as ReactElement<{ 'aria-describedby'?: string }>, {
+          'aria-describedby': hintId,
+        })
+      : children;
   return (
     <label className={`block mb-4 ${className}`}>
       <span className="block text-sm font-medium text-mist-300 mb-1.5">
         {label}
       </span>
-      {children}
-      {hint && <span className="block text-xs text-mist-600 mt-1.5 leading-relaxed">{hint}</span>}
+      {described}
+      {hint && <span id={hintId} className="block text-xs text-mist-600 mt-1.5 leading-relaxed">{hint}</span>}
     </label>
   );
 }
@@ -285,7 +293,7 @@ export function Spinner({
 
 export function SkeletonCard({ lines = 3 }: { lines?: number }) {
   return (
-    <div className="rounded-3xl bg-night-800/45 p-5 space-y-3">
+    <div aria-hidden="true" className="rounded-3xl bg-night-800/45 p-5 space-y-3">
       <div className="h-4 bg-night-700/80 rounded-full w-2/3 animate-pulse" />
       {Array.from({ length: lines }).map((_, i) => (
         <div key={i} className="h-3 bg-night-700/60 rounded-full animate-pulse" />
