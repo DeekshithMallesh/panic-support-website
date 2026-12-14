@@ -55,6 +55,7 @@ function setAuthState(state: Partial<ReturnType<typeof useAuth>> = {}) {
     logOut: async () => {},
     resetPassword: async () => {},
     updateNickname: async () => {},
+    deleteAccount: async () => {},
     ...state,
   });
 }
