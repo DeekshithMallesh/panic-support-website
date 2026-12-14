@@ -9,6 +9,7 @@ vi.mock('../context/AuthContext', () => ({
     user: { uid: 'user-1', email: 'test@example.com', displayName: 'Abid' } as User,
     logOut: vi.fn(),
     updateNickname: vi.fn(),
+    deleteAccount: vi.fn(),
   }),
 }));
 
@@ -32,6 +33,8 @@ vi.mock('../hooks/useSyncedSettings', () => ({
 
 vi.mock('../lib/db', () => ({
   exportUserData: vi.fn(),
+  importUserData: vi.fn(),
+  validateImportData: vi.fn(),
   getUserDoc: vi.fn(),
   setUserDoc: vi.fn(),
   wipeUserData: vi.fn(),
