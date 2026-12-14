@@ -224,6 +224,7 @@ export function EmergencyMap() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [radiusKm, setRadiusKm] = useState(SEARCH_RADII_METRES[0] / 1000);
+  const [manualPlace, setManualPlace] = useState('');
   const requestIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   // Last successful results for this session only (in memory, never
@@ -372,6 +373,63 @@ export function EmergencyMap() {
     );
   }, []);
 
+  // Manual fallback: type a place name or "latitude, longitude". The typed
+  // location is used only for this lookup and is never stored.
+  const findFromManualPlace = async () => {
+    const text = manualPlace.trim();
+    if (!text) return;
+    setError('');
+    setNotice('');
+    setStatus('searching');
+    try {
+      let current: Location | null = null;
+      const coords = text.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+      if (coords) {
+        const latitude = Number(coords[1]);
+        const longitude = Number(coords[2]);
+        if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+          throw new Error('Those coordinates look out of range. Try "23.8103, 90.4125" or a place name.');
+        }
+        current = { latitude, longitude };
+      } else {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(text)}`,
+          { headers: { Accept: 'application/json' } },
+        );
+        if (!res.ok) throw new Error('Place search failed. Check your connection and try again.');
+        const data = (await res.json()) as { lat?: string; lon?: string }[];
+        const first = Array.isArray(data) ? data[0] : undefined;
+        if (!first?.lat || !first?.lon) {
+          throw new Error('That place was not found. Try a nearby town or city name, or paste coordinates.');
+        }
+        current = { latitude: Number(first.lat), longitude: Number(first.lon) };
+      }
+      setLocation(current);
+      const controller = new AbortController();
+      let found: Hospital[] = [];
+      let foundRadiusKm = SEARCH_RADII_METRES[0] / 1000;
+      for (const [index, radius] of SEARCH_RADII_METRES.entries()) {
+        if (index > 0) await new Promise((r) => window.setTimeout(r, 1_100));
+        try {
+          const result = await fetchHospitals(current, radius, controller.signal);
+          found = dedupeHospitals([...found, ...result]);
+          foundRadiusKm = radius / 1000;
+          if (found.length >= MAX_RESULTS) break;
+        } catch {
+          if (found.length > 0) break;
+        }
+      }
+      setHospitals(found);
+      setRadiusKm(foundRadiusKm);
+      setStatus('done');
+      lastGoodRef.current = { location: current, hospitals: found, radiusKm: foundRadiusKm };
+      setNotice('Showing hospitals near the place you typed. It was used only for this lookup and was not saved.');
+    } catch (e) {
+      setStatus('error');
+      setError(e instanceof Error ? e.message : 'Could not search from that place. Please try again.');
+    }
+  };
+
   const loading = status === 'locating' || status === 'searching';
 
   // If the hospital list cannot load (or none are listed) but we know the
@@ -502,6 +560,30 @@ export function EmergencyMap() {
             >
               Open map search for hospitals near me
             </a>
+          </div>
+        </Card>
+      )}
+
+      {(status === 'idle' || status === 'error') && (
+        <Card className="mb-4">
+          <h3 className="mb-1 font-display text-lg text-mist-50">No location access? Type a place</h3>
+          <p className="mb-3 text-sm leading-relaxed text-mist-500">
+            Enter a town or city name, or paste coordinates like 23.8103, 90.4125.
+            The typed location is used only for this lookup and is not saved.
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              type="text"
+              value={manualPlace}
+              onChange={(e) => setManualPlace(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') void findFromManualPlace(); }}
+              placeholder="Place name or latitude, longitude"
+              aria-label="Place name or coordinates"
+              className="min-h-11 flex-1 rounded-2xl border border-white/10 bg-night-900/60 px-4 text-sm text-mist-100"
+            />
+            <PrimaryButton onClick={() => void findFromManualPlace()} disabled={!manualPlace.trim()}>
+              Search hospitals there
+            </PrimaryButton>
           </div>
         </Card>
       )}
