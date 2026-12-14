@@ -195,3 +195,7 @@ This project is licensed under the MIT License. See the `LICENSE` file for detai
 - Add `CODE_OF_CONDUCT.md`
 - Run a dependency security audit
 - Add CI checks for lint and build
+
+---
+
+Built by Abid Hasan — more writing at [LearnWithAbid](https://learnwithabid.tech).
