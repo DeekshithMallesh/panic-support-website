@@ -307,3 +307,57 @@ export function LogoMark({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
     </div>
   );
 }
+
+/**
+ * Calm in-app replacement for window.confirm() on destructive actions.
+ * Resolves true only when the user taps the confirm button; Escape,
+ * backdrop tap, or Cancel resolve false. Focus moves to Cancel first
+ * (the safe choice) and returns to the opener afterwards.
+ */
+export function confirmDialog(message: string, confirmLabel = 'Delete'): Promise<boolean> {
+  return new Promise((resolve) => {
+    const opener = document.activeElement as HTMLElement | null;
+    const overlay = document.createElement('div');
+    overlay.className = 'fixed inset-0 z-[70] grid place-items-center bg-night-950/85 p-4 backdrop-blur-sm';
+    const box = document.createElement('div');
+    box.setAttribute('role', 'alertdialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', message);
+    box.className = 'w-full max-w-sm rounded-3xl border border-white/10 bg-night-800 p-5 shadow-xl';
+    const text = document.createElement('p');
+    text.className = 'text-sm leading-relaxed text-mist-100';
+    text.textContent = message;
+    const row = document.createElement('div');
+    row.className = 'mt-4 flex gap-2';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.textContent = 'Cancel';
+    cancel.className = 'flex-1 min-h-11 rounded-2xl border border-white/10 px-4 text-sm font-medium text-mist-100';
+    const confirm = document.createElement('button');
+    confirm.type = 'button';
+    confirm.textContent = confirmLabel;
+    confirm.className = 'flex-1 min-h-11 rounded-2xl border border-rosesoft-300/40 bg-rosesoft-300/15 px-4 text-sm font-semibold text-rosesoft-300';
+    const done = (value: boolean) => {
+      document.removeEventListener('keydown', onKey, true);
+      overlay.remove();
+      opener?.focus?.();
+      resolve(value);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); done(false); }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        (document.activeElement === confirm ? cancel : confirm).focus();
+      }
+    };
+    cancel.addEventListener('click', () => done(false));
+    confirm.addEventListener('click', () => done(true));
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) done(false); });
+    document.addEventListener('keydown', onKey, true);
+    row.append(cancel, confirm);
+    box.append(text, row);
+    overlay.append(box);
+    document.body.append(overlay);
+    cancel.focus();
+  });
+}
