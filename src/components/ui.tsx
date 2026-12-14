@@ -148,9 +148,9 @@ export function Field({
   className?: string;
 }) {
   const hintId = useId();
-  const child = Children.only(children);
+  const child = Children.count(children) === 1 ? Children.only(children) : null;
   const described =
-    hint && isValidElement(child)
+    hint && child && isValidElement(child)
       ? cloneElement(child as ReactElement<{ 'aria-describedby'?: string }>, {
           'aria-describedby': hintId,
         })
