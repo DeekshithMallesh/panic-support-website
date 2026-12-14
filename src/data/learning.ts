@@ -14,6 +14,8 @@ export interface LearningResource {
   tagline: string;
   summary: string[];
   keyPoints: string[];
+  reflectionPrompt: string;
+  sourceChecked: string;
 }
 
 export const LEARNING_RESOURCES: LearningResource[] = [
@@ -35,6 +37,8 @@ export const LEARNING_RESOURCES: LearningResource[] = [
       'Gradual exposure to avoided situations, done step by step, rebuilds confidence.',
       'Setbacks are part of recovery — have a maintenance plan for them.',
     ],
+    reflectionPrompt: 'Which body sensation do you most often read as danger, and what is a calmer explanation for it?',
+    sourceChecked: '2026-12-14',
   },
   {
     id: 'cci-worry',
@@ -53,6 +57,8 @@ export const LEARNING_RESOURCES: LearningResource[] = [
       'Challenge positive beliefs about worry ("worrying keeps me prepared").',
       'Postpone worry to a scheduled "worry time" instead of engaging on demand.',
     ],
+    reflectionPrompt: 'Is the worry on your mind today a solvable problem, or a hypothetical you could practise letting go?',
+    sourceChecked: '2026-12-14',
   },
   {
     id: 'cci-health-anxiety',
@@ -71,6 +77,8 @@ export const LEARNING_RESOURCES: LearningResource[] = [
       'Reduce checking gradually; track urges without automatically obeying them.',
       'Tolerating "I can\u2019t be 100% sure" is the core skill.',
     ],
+    reflectionPrompt: 'What checking or reassurance habit could you gently delay by ten minutes today?',
+    sourceChecked: '2026-12-14',
   },
   {
     id: 'who-stress',
@@ -89,6 +97,8 @@ export const LEARNING_RESOURCES: LearningResource[] = [
       'Self-kindness: respond to yourself as you would to a struggling friend.',
       'Values: choose small actions guided by what matters to you, even with anxiety present.',
     ],
+    reflectionPrompt: 'What is one small action today that fits something you value, even if discomfort comes along?',
+    sourceChecked: '2026-12-14',
   },
   {
     id: 'nhs-panic',
@@ -107,6 +117,8 @@ export const LEARNING_RESOURCES: LearningResource[] = [
       'Keep a simple record of attacks to spot patterns and progress.',
       'Seek professional help if panic is frequent, or if avoidance is growing.',
     ],
+    reflectionPrompt: 'Which avoided situation feels like a kind, small next step to face gradually?',
+    sourceChecked: '2026-12-14',
   },
 ];
 
@@ -148,4 +160,16 @@ export const BOOK_RECS: BookRec[] = [
     author: 'Edmund J. Bourne',
     why: 'A broad, encyclopedic collection of anxiety-management and relaxation exercises to explore beyond panic-specific tools.',
   },
+];
+
+/** Plain-language glossary (our own words), linked to the closest resource. */
+export interface GlossaryTerm { term: string; meaning: string; resourceId: string; }
+export const GLOSSARY: GlossaryTerm[] = [
+  { term: 'Panic cycle', meaning: 'A loop where a body sensation is read as danger, fear rises, sensations get stronger, and the danger reading feels more true.', resourceId: 'cci-panic' },
+  { term: 'Grounding', meaning: 'Deliberately noticing the present through your senses to steady yourself when anxiety pulls you into feared futures.', resourceId: 'who-stress' },
+  { term: 'Exposure', meaning: 'Facing a feared situation gradually, in small chosen steps, so your brain learns it can cope.', resourceId: 'nhs-panic' },
+  { term: 'Safety behaviour', meaning: 'Something you do to prevent a feared catastrophe (always carrying water, never being alone) that quietly keeps the fear alive.', resourceId: 'cci-panic' },
+  { term: 'Thought record', meaning: 'Writing down a situation, the automatic thought, evidence for and against it, and a balanced alternative.', resourceId: 'cci-panic' },
+  { term: 'Rumination', meaning: 'Going over worries again and again without solving them, which keeps anxiety switched on.', resourceId: 'cci-worry' },
+  { term: 'Catastrophic misinterpretation', meaning: 'Reading a harmless sensation (racing heart, dizziness) as a sign of disaster, which fuels panic.', resourceId: 'cci-health-anxiety' },
 ];
