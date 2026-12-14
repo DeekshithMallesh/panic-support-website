@@ -4,7 +4,7 @@
  *    anxiety, or depression makes typing hard).
  * 2. Full CBT Thought Record: guided 7-step cognitive restructuring with prompt helpers.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCollection } from '../hooks/useCollection';
 import { addItem, deleteItem, updateItem } from '../lib/db';
@@ -141,7 +141,23 @@ export default function ThoughtJournal() {
   );
 
   const [mode, setMode] = useState<'quick' | 'cbt'>('quick');
-  const [form, setForm] = useState(EMPTY_TEXT);
+  const [form, setForm] = useState<typeof EMPTY_TEXT>(() => {
+    try {
+      const raw = window.localStorage.getItem('psw_journal_draft');
+      if (raw) return { ...EMPTY_TEXT, ...(JSON.parse(raw) as Partial<typeof EMPTY_TEXT>) };
+    } catch { /* ignore a corrupt draft */ }
+    return EMPTY_TEXT;
+  });
+  // Autosave the in-progress draft so switching tabs or reloading loses nothing.
+  useEffect(() => {
+    try {
+      if (Object.values(form).some((v) => v.trim())) {
+        window.localStorage.setItem('psw_journal_draft', JSON.stringify(form));
+      } else {
+        window.localStorage.removeItem('psw_journal_draft');
+      }
+    } catch { /* storage may be unavailable */ }
+  }, [form]);
   const [feelings, setFeelings] = useState<string[]>([]);
   const [thoughtTags, setThoughtTags] = useState<string[]>([]);
   const [behaviors, setBehaviors] = useState<string[]>([]);
@@ -180,6 +196,7 @@ export default function ThoughtJournal() {
   };
 
   const reset = () => {
+    try { window.localStorage.removeItem('psw_journal_draft'); } catch { /* ignore */ }
     setForm(EMPTY_TEXT);
     setFeelings([]);
     setThoughtTags([]);
