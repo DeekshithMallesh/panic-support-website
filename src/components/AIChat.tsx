@@ -30,7 +30,7 @@ import {
 import { buildKeylessChatRequest, buildChatRequest } from '../lib/chatRequest';
 import { generateLocalCbtReply } from '../lib/localCbtCoach';
 import type { ChatMessage } from '../types';
-import { Card, EmptyState, PageHeader, SafetyNote, Screen, confirmDialog } from './ui';
+import { Card, EmptyState, PageHeader, SafetyNote, Screen, SkeletonCard, confirmDialog } from './ui';
 import {
   IconChat,
   IconCheck,
@@ -720,8 +720,9 @@ export default function AIChat({
             )}
 
             {loading && sortedMessages.length === 0 && (
-              <div className="flex justify-center py-8">
-                <div className="h-7 w-7 animate-spin rounded-full border-2 border-glow-400/30 border-t-glow-400" />
+              <div role="status" aria-label="Loading your conversation" className="space-y-3 py-4">
+                <SkeletonCard lines={2} />
+                <SkeletonCard lines={3} />
               </div>
             )}
 
