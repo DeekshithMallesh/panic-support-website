@@ -34,6 +34,7 @@ export const USER_COLLECTIONS = [
   'copingCards',
   'moodLogs',
   'sleepLogs',
+  'exposureSteps',
   // Account-synced AI settings (opt-in). Included so "delete all my data"
   // also removes a synced OpenRouter key from Firestore.
   'settings',
@@ -131,4 +132,60 @@ export async function wipeUserData(uid: string) {
   } catch {
     /* ignore if directory summary document does not exist */
   }
+}
+
+/**
+ * Restore a previously exported JSON backup. Validates the whole shape
+ * before writing anything; unknown collections and malformed rows are
+ * rejected with no partial writes. Existing document ids are preserved
+ * (merge), so restoring twice does not duplicate entries.
+ */
+export function validateImportData(data: unknown): Record<string, Record<string, unknown>[]> {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('That file is not a panic-support JSON backup.');
+  }
+  const out: Record<string, Record<string, unknown>[]> = {};
+  for (const [col, rows] of Object.entries(data as Record<string, unknown>)) {
+    if (!(USER_COLLECTIONS as readonly string[]).includes(col)) {
+      throw new Error(`Unknown collection "${col}" in backup file. Nothing was imported.`);
+    }
+    if (!Array.isArray(rows)) {
+      throw new Error(`Collection "${col}" is not a list. Nothing was imported.`);
+    }
+    for (const row of rows) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) {
+        throw new Error(`A row in "${col}" is malformed. Nothing was imported.`);
+      }
+    }
+    out[col] = rows as Record<string, unknown>[];
+  }
+  if (Object.keys(out).length === 0) {
+    throw new Error('That backup file is empty. Nothing was imported.');
+  }
+  return out;
+}
+
+export async function importUserData(
+  uid: string,
+  data: Record<string, Record<string, unknown>[]>,
+): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  for (const [col, rows] of Object.entries(data)) {
+    let written = 0;
+    for (let i = 0; i < rows.length; i += 400) {
+      const batch = writeBatch(db);
+      for (const row of rows.slice(i, i + 400)) {
+        const { id, ...fields } = row;
+        if (col === 'settings' && fields.key === '[redacted]') delete fields.key;
+        const ref = typeof id === 'string' && id
+          ? doc(db, 'users', uid, col, id)
+          : doc(userCol(uid, col));
+        batch.set(ref, fields as DocumentData, { merge: true });
+        written += 1;
+      }
+      await batch.commit();
+    }
+    counts[col] = written;
+  }
+  return counts;
 }
