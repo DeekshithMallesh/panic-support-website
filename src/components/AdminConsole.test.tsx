@@ -187,6 +187,7 @@ describe('AdminConsole UI & security gate', () => {
       logOut: async () => {},
       resetPassword: async () => {},
       updateNickname: async () => {},
+      deleteAccount: async () => {},
     });
 
     vi.mocked(useAuth).mockReturnValue(makeAuthMock(null));
@@ -230,6 +231,7 @@ describe('AdminConsole UI & security gate', () => {
       logOut: async () => {},
       resetPassword: async () => {},
       updateNickname: async () => {},
+      deleteAccount: async () => {},
     });
 
     render(<AdminConsole onExit={() => {}} />);
