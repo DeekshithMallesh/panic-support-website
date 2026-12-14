@@ -232,6 +232,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }),
     resetPassword: (email) => wrap(() => sendPasswordResetEmail(auth, email)),
+    deleteAccount: (password) =>
+      wrap(async () => {
+        const current = auth.currentUser;
+        if (!current) throw new Error('You are not signed in.');
+        // Re-authenticate first: Firebase requires a recent login to delete.
+        const providers = current.providerData.map((p) => p.providerId);
+        if (providers.includes('password')) {
+          if (!current.email || !password) {
+            throw new Error('Enter your password to confirm account deletion.');
+          }
+          await reauthenticateWithCredential(
+            current,
+            EmailAuthProvider.credential(current.email, password),
+          );
+        } else if (providers.includes('github.com')) {
+          await reauthenticateWithPopup(current, new GithubAuthProvider());
+        }
+        await deleteUser(current);
+        setUser(null);
+      }),
     updateNickname: (nickname) =>
       wrap(async () => {
         if (user) {
