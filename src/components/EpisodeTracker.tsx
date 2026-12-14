@@ -178,6 +178,40 @@ export default function EpisodeTracker() {
 
       <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
         <div>
+      {items.length > 0 && (() => {
+        const now = Date.now();
+        const dayMs = 24 * 60 * 60 * 1000;
+        const last7 = items.filter((e) => e.createdAt >= now - 7 * dayMs);
+        const prev7 = items.filter((e) => e.createdAt >= now - 14 * dayMs && e.createdAt < now - 7 * dayMs);
+        const avg = last7.length ? (last7.reduce((a, e) => a + e.intensity, 0) / last7.length).toFixed(1) : '—';
+        const counts = new Map<string, number>();
+        for (const e of items) for (const sym of e.symptoms) counts.set(sym, (counts.get(sym) ?? 0) + 1);
+        const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const buckets = [0, 0, 0, 0];
+        for (const e of items) buckets[Math.floor(new Date(e.createdAt).getHours() / 6)] += 1;
+        const bucketLabels = ['Night (12–6)', 'Morning (6–12)', 'Afternoon (12–6)', 'Evening (6–12)'];
+        return (
+          <Card className="mb-5">
+            <h3 className="font-display text-lg text-mist-50 mb-2">Your recent pattern</h3>
+            <p className="text-sm text-mist-300 leading-relaxed">
+              Last 7 days: {last7.length} episode{last7.length === 1 ? '' : 's'} (previous 7 days: {prev7.length}).
+              Average intensity last 7 days: {avg}/10.
+            </p>
+            {top.length > 0 && (
+              <p className="mt-2 text-sm text-mist-300 leading-relaxed">
+                Most often logged: {top.map(([name, n]) => `${name} (${n})`).join(', ')}.
+              </p>
+            )}
+            <p className="mt-2 text-sm text-mist-300 leading-relaxed">
+              Time of day: {bucketLabels.map((label, i) => `${label}: ${buckets[i]}`).join(' · ')}.
+            </p>
+            <p className="mt-2 text-xs text-mist-600 leading-relaxed">
+              Descriptive only, from your own logs — not a diagnosis. It can help you prepare for common triggers.
+            </p>
+          </Card>
+        );
+      })()}
+
       <Card className="mb-5 text-center border-glow-400/20">
         <div className="font-display text-4xl text-glow-300">{items.length}</div>
         <div className="text-sm text-mist-500 mt-1">
