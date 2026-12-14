@@ -672,6 +672,45 @@ export default function Settings() {
     }
   };
 
+  const doExportCsv = async () => {
+    if (!uid || exportBusy) return;
+    setExportBusy(true);
+    setExportError('');
+    setExportMsg('');
+    let url = '';
+    try {
+      const data = await exportUserData(uid);
+      const cell = (v: unknown) => {
+        const text = Array.isArray(v) ? v.join('; ') : v == null ? '' : String(v);
+        return `"${text.replace(/"/g, '""')}"`;
+      };
+      const dateOf = (row: Record<string, unknown>) =>
+        typeof row.createdAt === 'number' ? new Date(row.createdAt).toISOString() : '';
+      const lines: string[] = ['collection,date,intensity_or_mood,symptoms_or_context,details'];
+      for (const row of (data.episodes ?? []) as Record<string, unknown>[]) {
+        lines.push(['episodes', dateOf(row), row.intensity ?? '', row.symptoms ?? '', row.context ?? ''].map(cell).join(','));
+      }
+      for (const row of (data.moodLogs ?? []) as Record<string, unknown>[]) {
+        lines.push(['moodLogs', dateOf(row), row.mood ?? '', row.note ?? '', ''].map(cell).join(','));
+      }
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+      url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `panic-support-export-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setExportMsg('Downloaded episodes and mood logs as CSV.');
+      window.setTimeout(() => setExportMsg(''), 3000);
+    } catch {
+      setExportError('Your data could not be exported. Please check your connection and try again.');
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+      setExportBusy(false);
+    }
+  };
+
   const doWipe = async () => {
     if (!uid || wipeBusy) return;
     setWipeBusy(true);
@@ -1624,6 +1663,9 @@ export default function Settings() {
             <div className="space-y-2">
               <GhostButton onClick={doExport} disabled={exportBusy}>
                 {exportBusy ? 'Preparing export…' : 'Export all data (JSON)'}
+              </GhostButton>
+              <GhostButton onClick={doExportCsv} disabled={exportBusy}>
+                Export episodes & mood logs (CSV)
               </GhostButton>
               {exportError && (
                 <p role="alert" className="text-sm text-rosesoft-300">
