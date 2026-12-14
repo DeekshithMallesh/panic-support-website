@@ -7,7 +7,7 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('../hooks/useCollection', () => ({
   useCollection: () => ({ items: [], loading: false, error: '' }),
 }));
-vi.mock('../lib/db', () => ({ addItem: vi.fn() }));
+vi.mock('../lib/db', () => ({ addItem: vi.fn(), updateItem: vi.fn(), deleteItem: vi.fn() }));
 vi.mock('./CalmGames', () => ({ default: () => null }));
 
 describe('practice Timer', () => {
