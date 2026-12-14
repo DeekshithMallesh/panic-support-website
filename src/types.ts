@@ -63,6 +63,14 @@ export interface PracticeSession {
   createdAt: number;
 }
 
+export interface ExposureStep {
+  title: string;
+  fear: number; // 0..10 expected fear
+  order: number;
+  attempts: { before: number; after: number; at: number }[];
+  createdAt: number;
+}
+
 export interface Favorite {
   kind: 'resource' | 'book';
   refId: string;
