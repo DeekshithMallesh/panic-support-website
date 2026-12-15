@@ -180,6 +180,19 @@ describe('users/{uid}/{collection}/{document}', () => {
         createdAt: 1,
       }),
     );
+    await assertFails(
+      setDoc(userDoc(db, ALICE, 'chatMessages', 'big'), {
+        role: 'user',
+        content: 'x'.repeat(300_000),
+        createdAt: 1,
+      }),
+    );
+    await assertFails(
+      setDoc(userDoc(db, ALICE, 'episodes', 'listy'), {
+        symptoms: Array.from({ length: 101 }, (_, i) => `s${i}`),
+        createdAt: 1,
+      }),
+    );
     const manyFields: Record<string, unknown> = { createdAt: 1 };
     for (let i = 0; i < 45; i += 1) manyFields[`field${i}`] = i;
     await assertFails(

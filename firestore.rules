@@ -56,6 +56,42 @@ service cloud.firestore {
       return !('createdAt' in data)
         || (data.createdAt is number && data.createdAt > 0);
     }
+    // Firestore rules cannot measure a document's byte size:
+    // request.resource.size() is the number of keys in the resource
+    // map, not bytes (that is Cloud Storage semantics). Cap every
+    // long-text field the app writes instead, so no single field can
+    // bloat a document toward the 1 MiB platform limit.
+    function validStringField(data, field, max) {
+      return !(field in data)
+        || (data[field] is string && data[field].size() <= max);
+    }
+    function validListField(data, field, max) {
+      return !(field in data)
+        || (data[field] is list && data[field].size() <= max);
+    }
+    function validLongText(data) {
+      return validStringField(data, 'text', 30000)
+        && validStringField(data, 'content', 30000)
+        && validStringField(data, 'context', 30000)
+        && validStringField(data, 'afterwards', 30000)
+        && validStringField(data, 'situation', 30000)
+        && validStringField(data, 'automaticThought', 30000)
+        && validStringField(data, 'evidenceFor', 30000)
+        && validStringField(data, 'evidenceAgainst', 30000)
+        && validStringField(data, 'alternativeThought', 30000)
+        && validStringField(data, 'balancedResponse', 30000)
+        && validStringField(data, 'nextAction', 30000)
+        && validStringField(data, 'note', 30000)
+        && validStringField(data, 'message', 30000)
+        && validStringField(data, 'title', 1000)
+        && validListField(data, 'symptoms', 100)
+        && validListField(data, 'feelings', 100)
+        && validListField(data, 'thoughtTags', 100)
+        && validListField(data, 'behaviors', 100)
+        && validListField(data, 'attempts', 500)
+        && validListField(data, 'messages', 50)
+        && validListField(data, 'favoriteIds', 500);
+    }
     function validFixedDoc(collection, document, data) {
       return collection != 'plans' || (
         document == 'safety-plan'
@@ -153,8 +189,8 @@ service cloud.firestore {
       allow read, delete: if isOwner(userId) && isKnownCollection(collection);
       allow create, update: if isOwner(userId)
         && isKnownCollection(collection)
-        && request.resource.size() < 262144
         && request.resource.data.keys().size() <= 40
+        && validLongText(request.resource.data)
         && validCreatedAt(request.resource.data)
         && validFixedDoc(collection, document, request.resource.data)
         && validCopingCard(collection, document, request.resource.data)
