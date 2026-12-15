@@ -4,7 +4,10 @@
  * `users/{uid}/settings/supportMessages` and AES-GCM encrypted locally.
  */
 import type { SupportMessageTemplate } from '../types';
-import { getUserDoc, setUserDoc } from './db';
+// ./db (Firestore) is imported dynamically in the sync functions below
+// so the entry chunk does not pull the Firestore SDK into the
+// sign-in/guest first screen (#123). Local encrypted messages work
+// without it.
 
 export const DEFAULT_SUPPORT_MESSAGES: SupportMessageTemplate[] = [
   {
@@ -190,6 +193,7 @@ export async function loadCustomSupportMessages(
   const local = await readLocalCustomSupportMessages(uid);
   if (!uid) return local;
   try {
+    const { getUserDoc, setUserDoc } = await import('./db');
     const remote = await getUserDoc<{ messages?: SupportMessageTemplate[] }>(
       uid,
       'settings',
@@ -219,6 +223,7 @@ export async function saveCustomSupportMessages(
   const clean = sanitizeSupportMessages(messages);
   await writeLocalCustomSupportMessages(uid, clean);
   if (!uid) return;
+  const { setUserDoc } = await import('./db');
   await setUserDoc(uid, 'settings', 'supportMessages', {
     messages: clean,
     updatedAt: Date.now(),

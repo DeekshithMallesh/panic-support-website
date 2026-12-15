@@ -45,6 +45,22 @@ export default function LearningLibrary() {
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [writeError, setWriteError] = useState('');
   const [progressDraft, setProgressDraft] = useState<number | null>(null);
+  // Summary language for curated resources (#129); remembered locally.
+  const [summaryLang, setSummaryLang] = useState<'en' | 'bn'>(() => {
+    try {
+      return localStorage.getItem('psw_summary_lang') === 'bn' ? 'bn' : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+  const chooseSummaryLang = (lang: 'en' | 'bn') => {
+    setSummaryLang(lang);
+    try {
+      localStorage.setItem('psw_summary_lang', lang);
+    } catch {
+      /* storage unavailable */
+    }
+  };
 
   const favByRef = useMemo(() => {
     const map = new Map<string, Favorite & { id: string }>();
@@ -130,13 +146,44 @@ export default function LearningLibrary() {
         <h1 className="font-display text-2xl sm:text-[1.85rem] leading-tight text-mist-50 mb-2">{current.title}</h1>
         <p className="text-mist-500 text-sm mb-6 italic leading-relaxed">{current.tagline}</p>
 
-        <SectionTitle>Summary</SectionTitle>
+        <div className="flex items-center justify-between gap-3">
+          <SectionTitle>Summary</SectionTitle>
+          <div
+            role="group"
+            aria-label="Summary language"
+            className="mb-3 flex rounded-full border border-white/10 p-0.5 text-xs font-medium"
+          >
+            <button
+              type="button"
+              aria-pressed={summaryLang === 'en'}
+              onClick={() => chooseSummaryLang('en')}
+              className={`min-h-9 rounded-full px-3 ${summaryLang === 'en' ? 'bg-glow-500/20 text-glow-300' : 'text-mist-400'}`}
+            >
+              English
+            </button>
+            <button
+              type="button"
+              lang="bn"
+              aria-pressed={summaryLang === 'bn'}
+              onClick={() => chooseSummaryLang('bn')}
+              className={`font-bengali min-h-9 rounded-full px-3 ${summaryLang === 'bn' ? 'bg-glow-500/20 text-glow-300' : 'text-mist-400'}`}
+            >
+              বাংলা
+            </button>
+          </div>
+        </div>
         <div className="space-y-3 mb-6">
-          {current.summary.map((p, i) => (
-            <p key={i} className="text-sm text-mist-300 leading-relaxed">
-              {p}
-            </p>
-          ))}
+          {(summaryLang === 'bn' ? current.summaryBn : current.summary).map(
+            (p, i) => (
+              <p
+                key={i}
+                lang={summaryLang === 'bn' ? 'bn' : undefined}
+                className={`text-sm text-mist-300 leading-relaxed ${summaryLang === 'bn' ? 'font-bengali text-[15px]' : ''}`}
+              >
+                {p}
+              </p>
+            ),
+          )}
         </div>
 
         <Card className="mb-6">
@@ -250,7 +297,7 @@ export default function LearningLibrary() {
 
   const query = search.trim().toLowerCase();
   const visibleResources = query
-    ? LEARNING_RESOURCES.filter((r) => [r.title, r.source, r.tagline, ...r.summary, ...r.keyPoints].join(' ').toLowerCase().includes(query))
+    ? LEARNING_RESOURCES.filter((r) => [r.title, r.source, r.tagline, ...r.summary, ...r.summaryBn, ...r.keyPoints].join(' ').toLowerCase().includes(query))
     : LEARNING_RESOURCES;
   const visibleBooks = query
     ? BOOK_RECS.filter((b) => [b.title, b.author, b.why].join(' ').toLowerCase().includes(query))

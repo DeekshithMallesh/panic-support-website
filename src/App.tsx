@@ -6,20 +6,30 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AuthScreen from './components/AuthScreen';
-import Dashboard from './components/Dashboard';
 import TabBar from './components/TabBar';
 import { AppearanceProvider } from './context/AppearanceContext';
+import { IslamicComfortProvider } from './context/IslamicComfortContext';
+import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { IconHeart, IconHelp } from './components/icons';
 import { LogoMark, SkeletonCard } from './components/ui';
 import type { MoreView, TabId } from './types';
 import { EmergencyNotification } from './components/EmergencyNotification';
 import { useCheckInReminder } from './hooks/useCheckInReminder';
 import OfflineNotice from './components/OfflineNotice';
+import PinLockScreen from './components/PinLockScreen';
+import {
+  PIN_LOCK_EVENT,
+  clearPin,
+  hasPin,
+  isUnlockedForSession,
+  markUnlocked,
+} from './lib/pinLock';
 import { isAdminLocation } from './lib/admin';
-import { syncOwnDirectorySummary } from './lib/adminSync';
 
-// Heavier, less frequently visited screens are split into their own chunks
-// and only downloaded the first time they are opened.
+// Heavier screens (including the signed-in Dashboard, which pulls in
+// Firestore) are split into their own chunks and only downloaded when
+// first opened, so the sign-in/guest first screen ships less JS (#123).
+const Dashboard = lazy(() => import('./components/Dashboard'));
 const PanicMode = lazy(() => import('./components/PanicMode'));
 const EpisodeTracker = lazy(() => import('./components/EpisodeTracker'));
 const FaithCorner = lazy(() => import('./components/FaithCorner'));
@@ -49,7 +59,8 @@ function LoadingFallback() {
 }
 
 function Shell() {
-  const { user, loading, authError } = useAuth();
+  const { user, loading, authError, logOut } = useAuth();
+  const { t } = useLanguage();
   const [tab, setTab] = useState<TabId>('home');
   const [moreOpen, setMoreOpen] = useState(false);
   const [moreView, setMoreView] = useState<MoreView>(null);
@@ -58,6 +69,17 @@ function Shell() {
   const [guestPanicOpen, setGuestPanicOpen] = useState(false);
   const [showEmergencyAlert, setShowEmergencyAlert] = useState(false);
   const [adminRoute, setAdminRoute] = useState(() => isAdminLocation());
+  // Optional device PIN lock (#80): locked on fresh load until unlocked
+  // for this tab session. Guest calm tools stay reachable while locked.
+  const [pinLocked, setPinLocked] = useState(
+    () => hasPin() && !isUnlockedForSession(),
+  );
+
+  useEffect(() => {
+    const onLockNow = () => setPinLocked(hasPin());
+    window.addEventListener(PIN_LOCK_EVENT, onLockNow);
+    return () => window.removeEventListener(PIN_LOCK_EVENT, onLockNow);
+  }, []);
 
   useEffect(() => {
     const syncRoute = () => setAdminRoute(isAdminLocation());
@@ -71,7 +93,11 @@ function Shell() {
 
   useEffect(() => {
     if (user && !adminRoute) {
-      void syncOwnDirectorySummary(user);
+      // Firestore-backed directory sync is not needed for the first
+      // (sign-in/guest) screen; load it only after sign-in (#123).
+      void import('./lib/adminSync')
+        .then((m) => m.syncOwnDirectorySummary(user))
+        .catch(() => {});
     }
   }, [user, adminRoute]);
 
@@ -134,6 +160,39 @@ function Shell() {
         <AuthScreen
           startupError={authError}
           onGuestHelp={() => setGuestPanicOpen(true)}
+        />
+        {guestPanicOpen && (
+          <Suspense
+            fallback={
+              <div className="fixed inset-0 z-50 bg-night-950/95">
+                <LoadingFallback />
+              </div>
+            }
+          >
+            <PanicMode guest onClose={() => setGuestPanicOpen(false)} />
+          </Suspense>
+        )}
+      </>
+    );
+  }
+
+  if (pinLocked) {
+    return (
+      <>
+        <OfflineNotice />
+        <PinLockScreen
+          onUnlock={() => {
+            markUnlocked();
+            setPinLocked(false);
+          }}
+          onGuestHelp={() => setGuestPanicOpen(true)}
+          onForgotPin={() => {
+            // Recovery needs the account password: remove the device PIN
+            // and sign out, so no private data is exposed.
+            clearPin();
+            setPinLocked(false);
+            void logOut();
+          }}
         />
         {guestPanicOpen && (
           <Suspense
@@ -229,16 +288,16 @@ function Shell() {
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-glow-400/35 bg-glow-500/15 px-3 text-xs font-semibold text-glow-300"
               >
                 <IconHelp className="h-3.5 w-3.5" />
-                Calm space
+                {t('nav.calmSpace')}
               </button>
               <button
                 type="button"
                 onClick={() => setShowEmergencyAlert(true)}
-                aria-label="Open support contact alert"
+                aria-label={t('nav.reachRelative')}
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-rosesoft-300/40 bg-rosesoft-300/15 px-3 text-xs font-semibold text-rosesoft-300"
               >
                 <IconHeart className="h-3.5 w-3.5" />
-                Reach out
+                {t('app.reachOut')}
               </button>
             </div>
           </div>
@@ -300,9 +359,13 @@ function Shell() {
 export default function App() {
   return (
     <AppearanceProvider>
-      <AuthProvider>
-        <Shell />
-      </AuthProvider>
+      <IslamicComfortProvider>
+        <AuthProvider>
+          <LanguageProvider>
+            <Shell />
+          </LanguageProvider>
+        </AuthProvider>
+      </IslamicComfortProvider>
     </AppearanceProvider>
   );
 }

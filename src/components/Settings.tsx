@@ -38,6 +38,9 @@ import {
   saveCustomSupportMessages,
 } from '../lib/supportMessages';
 import { IconCheck } from './icons';
+import IslamicComfortSettings from './IslamicComfortSettings';
+import LanguageSettings from './LanguageSettings';
+import PinLockSettings from './PinLockSettings';
 import {
   DEFAULT_REMINDER,
   REMINDER_CHANGED_EVENT,
@@ -898,6 +901,15 @@ export default function Settings() {
               </div>
             </fieldset>
           </Card>
+
+          {/* Islamic comfort opt-in (#125): device-local, off by default */}
+          <IslamicComfortSettings />
+
+          {/* Language (#78): English / Bangla core UI */}
+          <LanguageSettings />
+
+          {/* PIN lock (#80): optional, device-local, off by default */}
+          <PinLockSettings />
 
           {/* Daily check-in reminder */}
           <Card>

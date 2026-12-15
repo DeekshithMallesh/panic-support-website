@@ -248,6 +248,46 @@ export const DUAS: Dua[] = [
   },
 ];
 
+export interface DhikrPhrase {
+  id: string;
+  arabic: string;
+  transliteration: string;
+  meaning: string;
+}
+
+/**
+ * Phrases for the opt-in dhikr counter (issue #126). These are the three
+ * well-known phrases of remembrance taught for repetition after prayer in
+ * Sahih al-Bukhari 843 (thirty-three times each). No other phrases are
+ * added here without a verified source, per the rule at the top of this
+ * file. Presented only as a faith practice; no medical benefit is claimed.
+ */
+export const DHIKR_PHRASES: DhikrPhrase[] = [
+  {
+    id: 'subhanallah',
+    arabic: 'سُبْحَانَ ٱللَّهِ',
+    transliteration: 'SubhanAllah',
+    meaning: 'Glory be to Allah',
+  },
+  {
+    id: 'alhamdulillah',
+    arabic: 'ٱلْحَمْدُ لِلَّهِ',
+    transliteration: 'Alhamdulillah',
+    meaning: 'All praise is due to Allah',
+  },
+  {
+    id: 'allahu-akbar',
+    arabic: 'ٱللَّهُ أَكْبَرُ',
+    transliteration: 'Allahu Akbar',
+    meaning: 'Allah is the Greatest',
+  },
+];
+
+export const DHIKR_SOURCE = {
+  label: 'Sahih al-Bukhari 843 — these phrases, thirty-three times each after prayer',
+  sourceUrl: 'https://sunnah.com/bukhari:843',
+};
+
 /** Gentle framing shown at the top of the Faith Corner. */
 export const FAITH_INTRO =
   'An optional space for reflection and comfort. Faith and evidence-based treatment can support one another — feeling afraid is not a failing, and seeking help is not a lack of trust.';

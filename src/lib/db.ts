@@ -15,7 +15,7 @@ import {
   writeBatch,
   type DocumentData,
 } from 'firebase/firestore';
-import { db } from './firebase';
+import { db } from './firestore';
 
 /**
  * Every collection used by the app (for export + delete-all).

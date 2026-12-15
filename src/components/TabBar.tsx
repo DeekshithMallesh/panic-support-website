@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useId, useRef, type ComponentType } from 'react';
 import type { MoreView, TabId } from '../types';
+import { useLanguage, type StringKey } from '../i18n/LanguageContext';
 import {
   IconBook,
   IconChart,
@@ -20,44 +21,44 @@ import {
 } from './icons';
 
 type NavEntry =
-  | { tab: TabId; label: string; Icon: ComponentType<{ className?: string }> }
+  | { tab: TabId; labelKey: StringKey; Icon: ComponentType<{ className?: string }> }
   | {
       view: Exclude<MoreView, null>;
-      label: string;
+      labelKey: StringKey;
       Icon: ComponentType<{ className?: string }>;
     };
 
-const TABS: { id: TabId; label: string; Icon: ComponentType<{ className?: string }> }[] = [
-  { id: 'home', label: 'Home', Icon: IconHome },
-  { id: 'journal', label: 'Notes', Icon: IconJournal },
-  { id: 'practice', label: 'Practice', Icon: IconLeaf },
-  { id: 'learn', label: 'Learn', Icon: IconBook },
-  { id: 'chat', label: 'Chat', Icon: IconChat },
-  { id: 'more', label: 'More', Icon: IconMore },
+const TABS: { id: TabId; labelKey: StringKey; Icon: ComponentType<{ className?: string }> }[] = [
+  { id: 'home', labelKey: 'nav.home', Icon: IconHome },
+  { id: 'journal', labelKey: 'nav.notes', Icon: IconJournal },
+  { id: 'practice', labelKey: 'nav.practice', Icon: IconLeaf },
+  { id: 'learn', labelKey: 'nav.learn', Icon: IconBook },
+  { id: 'chat', labelKey: 'nav.chat', Icon: IconChat },
+  { id: 'more', labelKey: 'nav.more', Icon: IconMore },
 ];
 
 const DESKTOP_ENTRIES: NavEntry[] = [
-  { tab: 'home', label: 'Home', Icon: IconHome },
-  { tab: 'journal', label: 'Notes', Icon: IconJournal },
-  { tab: 'practice', label: 'Practice', Icon: IconLeaf },
-  { tab: 'learn', label: 'Learn', Icon: IconBook },
-  { tab: 'chat', label: 'Chat', Icon: IconChat },
-  { view: 'episodes', label: 'Episode tracker', Icon: IconChart },
-  { view: 'faith', label: 'Faith corner', Icon: IconHands },
-  { view: 'emergency-map', label: 'Nearby hospitals', Icon: IconGround },
-  { view: 'settings', label: 'Settings', Icon: IconGear },
+  { tab: 'home', labelKey: 'nav.home', Icon: IconHome },
+  { tab: 'journal', labelKey: 'nav.notes', Icon: IconJournal },
+  { tab: 'practice', labelKey: 'nav.practice', Icon: IconLeaf },
+  { tab: 'learn', labelKey: 'nav.learn', Icon: IconBook },
+  { tab: 'chat', labelKey: 'nav.chat', Icon: IconChat },
+  { view: 'episodes', labelKey: 'nav.episodes', Icon: IconChart },
+  { view: 'faith', labelKey: 'nav.faith', Icon: IconHands },
+  { view: 'emergency-map', labelKey: 'nav.hospitals', Icon: IconGround },
+  { view: 'settings', labelKey: 'nav.settings', Icon: IconGear },
 ];
 
 const MORE_ITEMS: {
   view: Exclude<MoreView, null>;
-  label: string;
-  hint: string;
+  labelKey: StringKey;
+  hintKey: StringKey;
   Icon: ComponentType<{ className?: string }>;
 }[] = [
-  { view: 'episodes', label: 'Episode tracker', hint: 'A calm record of what passed', Icon: IconChart },
-  { view: 'faith', label: 'Faith corner', hint: 'Optional space for reflection', Icon: IconHands },
-  { view: 'emergency-map', label: 'Nearby hospitals', hint: 'Find hospitals near you', Icon: IconGround },
-  { view: 'settings', label: 'Settings', hint: 'Appearance, profile, and safety', Icon: IconGear },
+  { view: 'episodes', labelKey: 'nav.episodes', hintKey: 'nav.episodesHint', Icon: IconChart },
+  { view: 'faith', labelKey: 'nav.faith', hintKey: 'nav.faithHint', Icon: IconHands },
+  { view: 'emergency-map', labelKey: 'nav.hospitals', hintKey: 'nav.hospitalsHint', Icon: IconGround },
+  { view: 'settings', labelKey: 'nav.settings', hintKey: 'nav.settingsHint', Icon: IconGear },
 ];
 
 export default function TabBar({
@@ -83,6 +84,7 @@ export default function TabBar({
   onPanic?: () => void;
   onEmergency?: () => void;
 }) {
+  const { t } = useLanguage();
   const morePanelId = useId();
   const moreTrigger = useRef<HTMLButtonElement>(null);
   const firstMoreItem = useRef<HTMLButtonElement>(null);
@@ -115,7 +117,7 @@ export default function TabBar({
         key={'tab' in entry ? entry.tab : entry.view}
         onClick={() => 'tab' in entry ? onTab(entry.tab) : onMoreSelect(entry.view)}
         aria-current={active ? 'page' : undefined}
-        title={entry.label}
+        title={t(entry.labelKey)}
         className={`flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 text-left text-sm font-semibold transition-colors ${
           active
             ? 'bg-glow-500/25 text-mist-50 shadow-sm'
@@ -123,7 +125,7 @@ export default function TabBar({
         } ${navExpanded ? '' : 'justify-center px-0'}`}
       >
         <entry.Icon className="h-5 w-5 shrink-0" />
-        {navExpanded ? <span>{entry.label}</span> : <span className="sr-only">{entry.label}</span>}
+        {navExpanded ? <span>{t(entry.labelKey)}</span> : <span className="sr-only">{t(entry.labelKey)}</span>}
       </button>
     );
   };
@@ -158,8 +160,8 @@ export default function TabBar({
                     <item.Icon className="h-[18px] w-[18px]" />
                   </span>
                   <span>
-                    <span className="block font-medium">{item.label}</span>
-                    <span className="mt-0.5 block text-xs text-mist-500">{item.hint}</span>
+                    <span className="block font-medium">{t(item.labelKey)}</span>
+                    <span className="mt-0.5 block text-xs text-mist-500">{t(item.hintKey)}</span>
                   </span>
                 </button>
               );
@@ -177,8 +179,8 @@ export default function TabBar({
                   <IconHeart className="h-[18px] w-[18px]" />
                 </span>
                 <span>
-                  <span className="block font-medium text-rosesoft-300">Reach relative or friend</span>
-                  <span className="mt-0.5 block text-xs text-mist-500">Call, WhatsApp, SMS, or email support</span>
+                  <span className="block font-medium text-rosesoft-300">{t('nav.reachRelative')}</span>
+                  <span className="mt-0.5 block text-xs text-mist-500">{t('nav.reachHint')}</span>
                 </span>
               </button>
             )}
@@ -194,13 +196,13 @@ export default function TabBar({
         <button
           type="button"
           onClick={onNavToggle}
-          aria-label={navExpanded ? 'Collapse navigation' : 'Expand navigation'}
+          aria-label={navExpanded ? t('nav.collapse') : t('nav.expand')}
           aria-expanded={navExpanded}
           className={`mb-3 flex h-11 shrink-0 items-center rounded-2xl border border-night-700 text-mist-50 hover:bg-white/40 ${
             navExpanded ? 'justify-between px-3' : 'justify-center'
           }`}
         >
-          {navExpanded && <span className="text-sm font-semibold text-mist-50">Navigation</span>}
+          {navExpanded && <span className="text-sm font-semibold text-mist-50">{t('nav.navigation')}</span>}
           <span aria-hidden="true" className="rounded-lg bg-glow-500/25 px-1.5 py-0.5 font-mono text-lg font-bold text-mist-50"> (=) </span>
         </button>
         <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
@@ -212,26 +214,26 @@ export default function TabBar({
               <button
                 type="button"
                 onClick={onPanic}
-                title="Calm space and interactive relief"
+                title={t('nav.calmSpace')}
                 className={`flex min-h-11 w-full items-center gap-2.5 rounded-2xl border border-glow-400/40 bg-glow-500/20 px-3 text-left text-xs font-semibold text-glow-300 hover:bg-glow-500/30 ${
                   navExpanded ? '' : 'justify-center px-0'
                 }`}
               >
                 <IconHelp className="h-4 w-4 shrink-0" />
-                {navExpanded ? <span>Calm space</span> : <span className="sr-only">Calm space</span>}
+                {navExpanded ? <span>{t('nav.calmSpace')}</span> : <span className="sr-only">{t('nav.calmSpace')}</span>}
               </button>
             )}
             {onEmergency && (
               <button
                 type="button"
                 onClick={onEmergency}
-                title="Reach relatives or friends"
+                title={t('nav.reachSomeone')}
                 className={`flex min-h-11 w-full items-center gap-2.5 rounded-2xl border border-rosesoft-300/35 bg-rosesoft-300/15 px-3 text-left text-xs font-semibold text-rosesoft-300 hover:bg-rosesoft-300/25 ${
                   navExpanded ? '' : 'justify-center px-0'
                 }`}
               >
                 <IconHeart className="h-4 w-4 shrink-0" />
-                {navExpanded ? <span>Reach someone</span> : <span className="sr-only">Reach someone</span>}
+                {navExpanded ? <span>{t('nav.reachSomeone')}</span> : <span className="sr-only">{t('nav.reachSomeone')}</span>}
               </button>
             )}
           </div>
@@ -263,7 +265,7 @@ export default function TabBar({
                 >
                   {active && <span className="absolute inset-x-1.5 top-1 bottom-1 rounded-2xl border border-glow-400/40 bg-glow-500/25" />}
                   <item.Icon className="relative h-[18px] w-[18px]" />
-                  <span className="relative">{item.label}</span>
+                  <span className="relative">{t(item.labelKey)}</span>
                 </button>
               );
             })}

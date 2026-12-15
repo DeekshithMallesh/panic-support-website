@@ -14,7 +14,9 @@
  * - Keep sheikh/Islamic notes and general motivational notes separate.
  * - Review links periodically (see issue #128).
  *
- * Sources last checked: 2026-12-08.
+ * Sources last checked: 2026-12-14 (#128 review: all 12 links live and
+ * supporting their summaries; three summaries tightened to what the
+ * linked page itself says).
  */
 
 export interface WebNote {
@@ -109,7 +111,7 @@ export const MOTIVATIONAL_WEB_NOTES: WebNote[] = [
     speaker: 'Mel Robbins',
     label: 'Feeling stuck',
     summary:
-      'Summary: feeling stuck is not a failure; it is a natural human experience, and small actions can create momentum.',
+      'Summary: feeling stuck is not a failure; it is a natural human experience.',
     sourceName: 'MelRobbins.com — Motivation',
     sourceUrl: 'https://www.melrobbins.com/topic/motivation/',
   },
@@ -137,7 +139,7 @@ export const MOTIVATIONAL_WEB_NOTES: WebNote[] = [
     speaker: 'Tony Robbins',
     label: 'Choose your focus',
     summary:
-      'Summary: where focus goes, energy flows — choosing one clear, meaningful next action can redirect your energy.',
+      'Summary: where focus goes, energy flows — focusing on a clear goal and on the positive directs your energy there.',
     sourceName: 'TonyRobbins.com',
     sourceUrl: 'https://www.tonyrobbins.com/blog/where-focus-goes-energy-flows',
   },
@@ -146,7 +148,7 @@ export const MOTIVATIONAL_WEB_NOTES: WebNote[] = [
     speaker: 'James Clear',
     label: 'Habits over goals',
     summary:
-      'Summary: when there is a gap between your habits and your goals, your habits win — so build the small daily habit.',
+      'Summary: when there is a gap between your habits and your goals, your habits will always win.',
     sourceName: 'JamesClear.com',
     sourceUrl:
       'https://jamesclear.com/quotes/whenever-there-is-a-gap-between-your-habits-and-your-goals-your-habits-will-always-win',

@@ -7,7 +7,10 @@
  * unavailable, contacts are kept in memory for the session only.
  */
 import type { TrustedContact } from '../types';
-import { getUserDoc, setUserDoc } from './db';
+// ./db (Firestore) is imported dynamically in the sync functions below
+// so the emergency-contact UI in the entry chunk does not pull the
+// Firestore SDK into the sign-in/guest first screen (#123). Local
+// encrypted contacts work without it.
 
 const CONTACTS_STORAGE_PREFIX = 'psw_trusted_contacts_enc_';
 const LEGACY_CONTACTS_STORAGE_PREFIX = 'psw_trusted_contacts_';
@@ -230,6 +233,7 @@ export async function loadTrustedContacts(uid: string | null): Promise<TrustedCo
   const local = sanitizeTrustedContacts(await readLocalTrustedContacts(uid));
   if (!uid) return local;
   try {
+    const { getUserDoc, setUserDoc } = await import('./db');
     const remote = await getUserDoc<{ contacts?: TrustedContact[] }>(
       uid,
       'settings',
@@ -260,6 +264,7 @@ export async function saveTrustedContacts(
   const cleanContacts = sanitizeTrustedContacts(contacts);
   await writeLocalTrustedContacts(uid, cleanContacts);
   if (!uid) return;
+  const { setUserDoc } = await import('./db');
   await setUserDoc(uid, 'settings', 'trustedContacts', {
     contacts: cleanContacts,
     updatedAt: Date.now(),

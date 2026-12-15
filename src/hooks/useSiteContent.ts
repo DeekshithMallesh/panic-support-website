@@ -6,7 +6,7 @@
 import { collection, onSnapshot } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { db } from '../lib/firebase';
+import { db } from '../lib/firestore';
 import type { SiteContentItem, SiteContentSection } from '../types';
 
 export function useSiteContent(

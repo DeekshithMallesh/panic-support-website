@@ -48,7 +48,7 @@ export function EmergencyNotification({
   const [symptoms, setSymptoms] = useState<string[]>([]);
   const [note, setNote] = useState<string>(DEFAULT_SUPPORT_MESSAGES[0].text);
   const [noteCustomized, setNoteCustomized] = useState(false);
-  const [includeLocation, setIncludeLocation] = useState(true);
+  const [includeLocation, setIncludeLocation] = useState(false);
   const [location, setLocation] = useState<{
     latitude: number;
     longitude: number;
@@ -117,10 +117,6 @@ export function EmergencyNotification({
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     );
   };
-
-  useEffect(() => {
-    requestLocation();
-  }, []);
 
   const allTemplates = useMemo(
     () => [...DEFAULT_SUPPORT_MESSAGES, ...customTemplates],
@@ -269,7 +265,7 @@ export function EmergencyNotification({
             type="button"
             onClick={onClose}
             aria-label="Close support outreach"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-night-700 text-mist-300 hover:bg-white/5 hover:text-mist-100"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-night-700 text-mist-300 hover:bg-white/5 hover:text-mist-100"
           >
             <IconClose className="h-5 w-5" />
           </button>
@@ -523,7 +519,10 @@ export function EmergencyNotification({
               <input
                 type="checkbox"
                 checked={includeLocation}
-                onChange={(e) => setIncludeLocation(e.target.checked)}
+                onChange={(e) => {
+                  setIncludeLocation(e.target.checked);
+                  if (e.target.checked && !location) requestLocation();
+                }}
               />
               <IconGround className="h-4 w-4 text-glow-300" />
               Attach current GPS location (optional)

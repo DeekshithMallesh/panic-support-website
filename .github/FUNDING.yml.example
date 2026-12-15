@@ -1,0 +1,7 @@
+# Inert example only: GitHub ignores the .example suffix.
+# Do not rename this file until the maintainer has supplied and verified
+# one public sponsor URL (see docs/design/124-funding-transparency.md).
+# Then, in that same commit, rename it to FUNDING.yml and add exactly one
+# verified entry, for example:
+# github: [maintainer-verified-username]
+# custom: ['https://maintainer-verified-sponsor-url.example']

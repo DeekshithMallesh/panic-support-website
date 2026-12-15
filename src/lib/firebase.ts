@@ -6,12 +6,14 @@
  * from the Firestore security rules (see firestore.rules at the repo root),
  * which only let a signed-in user read/write their own data tree.
  *
+ * Firestore lives in ./firestore.ts so the sign-in/guest first screen
+ * does not download the Firestore SDK before it is needed (#123).
+ *
  * Every value can be overridden with a VITE_FIREBASE_* environment variable
  * (see .env.example), e.g. to point the app at a different project.
  */
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey:
@@ -33,10 +35,8 @@ const firebaseConfig = {
   measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || 'G-JSZ352MQMR',
 };
 
-const app = initializeApp(firebaseConfig);
+export const app = initializeApp(firebaseConfig);
 
 /** Firebase Authentication (email/password). */
 export const auth = getAuth(app);
 
-/** Cloud Firestore database. */
-export const db = getFirestore(app);

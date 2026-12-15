@@ -820,7 +820,7 @@ export default function PracticeStudio() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search techniques and meditations…"
-            className="w-full rounded-2xl border border-white/10 bg-night-900/70 !py-3 pl-10 pr-4 text-sm text-mist-100 placeholder:text-mist-600 focus:border-glow-400/40 focus:outline-none"
+            className="w-full rounded-2xl border border-white/10 bg-night-900/70 !py-3 pl-10 pr-4 text-sm text-mist-100 placeholder:text-mist-600 focus:border-glow-400/40"
           />
           <IconSearch className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-mist-500" />
         </label>

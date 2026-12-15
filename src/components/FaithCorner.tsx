@@ -45,6 +45,8 @@ import {
   fmtDate,
 } from './ui';
 import { IconHands } from './icons';
+import { useIslamicComfort } from '../context/IslamicComfortContext';
+import DhikrCounter from './DhikrCounter';
 
 function QuranCard({
   title,
@@ -105,6 +107,9 @@ function QuranCard({
 
 export default function FaithCorner() {
   const { user } = useAuth();
+  // Islamic content is hidden unless the user explicitly opts in (#125).
+  const { optedIn: islamicOptedIn, setOptedIn: setIslamicOptedIn } =
+    useIslamicComfort();
   const uid = user?.uid ?? null;
   const { items, error: loadError } = useCollection<FaithNote>(uid, 'faithNotes');
   const { items: adminContent } = useSiteContent(['faith', 'motivational']);
@@ -148,13 +153,14 @@ export default function FaithCorner() {
   }, []);
 
   useEffect(() => {
+    if (!islamicOptedIn) return;
     const controller = new AbortController();
     void fetchTimedQuranAyah(quranOffset, controller.signal).then(({ quote, source }) => {
       setTimedQuran(quote);
       setQuranSource(source);
     });
     return () => controller.abort();
-  }, [quranOffset, now]);
+  }, [islamicOptedIn, quranOffset, now]);
 
   const timedMotivation = pickTimedItem(motivationalPool, motiveOffset, now);
   const windowLabel = timeWindowLabel(new Date(now));
@@ -196,13 +202,17 @@ export default function FaithCorner() {
       <PageHeader
         kicker="Optional · Auto-updates hourly"
         title="Quotes & Faith corner"
-        sub="Motivational reflections for anyone, plus optional verified Islamic reflections."
+        sub={
+          islamicOptedIn
+            ? 'Motivational reflections for anyone, plus optional verified Islamic reflections.'
+            : 'Motivational reflections for anyone. Islamic comfort content is available if you choose to turn it on below.'
+        }
       />
       <LoadErrorNotice message={loadError} />
       <p className="mb-6 text-sm leading-relaxed text-mist-500">{FAITH_INTRO}</p>
 
       {/* Auto-updating Timed Spotlights (Motivational + Verified Qur'an side by side) */}
-      <div className="mb-8 grid gap-4 lg:grid-cols-2">
+      <div className={`mb-8 grid gap-4 ${islamicOptedIn ? 'lg:grid-cols-2' : ''}`}>
         <Card className="flex flex-col border-glow-400/25 bg-glow-500/10">
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-[0.12em] text-glow-300">
@@ -225,6 +235,7 @@ export default function FaithCorner() {
           </p>
         </Card>
 
+        {islamicOptedIn && (
         <Card className="flex flex-col border-glow-400/25">
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-[0.12em] text-glow-300">
@@ -271,6 +282,7 @@ export default function FaithCorner() {
             </a>
           </div>
         </Card>
+        )}
       </div>
 
       <SectionTitle sub="General supportive notes for anyone in a hard moment — separate from the Islamic content below.">
@@ -292,9 +304,48 @@ export default function FaithCorner() {
       </SectionTitle>
       <WebNotes notes={MOTIVATIONAL_WEB_NOTES} ariaLabel="motivational speaker notes" />
 
-      <SectionTitle sub="Optional Qur’an and dua content for practicing Muslims.">
+      <SectionTitle sub="Optional Qur’an and dua content for practicing Muslims who choose to see it.">
         Islamic reflections
       </SectionTitle>
+
+      {!islamicOptedIn ? (
+        <Card className="mb-8">
+          <p className="mb-3 text-sm leading-relaxed text-mist-300">
+            Islamic comfort content — verified Qur’an verses, duas, and notes
+            from sheikhs — is hidden by default and kept separate from the
+            general motivational notes above. If you are a practicing Muslim
+            and would like to see it, you can turn it on. It is offered as a
+            faith practice, not as medical treatment, and your choice stays
+            only on this device.
+          </p>
+          <button
+            type="button"
+            onClick={() => setIslamicOptedIn(true)}
+            className="inline-flex min-h-11 items-center rounded-full border border-glow-400/40 bg-glow-500/15 px-4 py-2 text-sm font-semibold text-glow-300 hover:bg-glow-500/25"
+          >
+            Show Islamic comfort content
+          </button>
+        </Card>
+      ) : (
+        <>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs leading-relaxed text-mist-500">
+              Shown because you turned it on. You can hide it again at any
+              time; nothing about this choice leaves this device.
+            </p>
+            <button
+              type="button"
+              onClick={() => setIslamicOptedIn(false)}
+              className="inline-flex min-h-10 items-center rounded-full border border-night-700 px-3 py-1.5 text-xs font-medium text-mist-300 hover:text-mist-50"
+            >
+              Hide Islamic comfort content
+            </button>
+          </div>
+
+      <SectionTitle sub="Tap to count, one-handed, at your own pace. No streaks or scores.">
+        Dhikr counter
+      </SectionTitle>
+      <DhikrCounter />
 
       {adminFaithNotes.length > 0 && (
         <div className="mb-8">
@@ -491,6 +542,9 @@ export default function FaithCorner() {
           </Card>
         ))}
       </div>
+
+        </>
+      )}
 
       {/* Gratitude + notes journal */}
       <SectionTitle sub="Saved privately, only for you.">Reflection notes</SectionTitle>

@@ -5,6 +5,7 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
     "@tailwindcss/vite": "^4.1.11",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -12,6 +13,7 @@
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^4.6.0",
     "jsdom": "^31.0.1",
+    "prettier": "^3.10.3",
     "tailwindcss": "^4.1.11",
     "typescript": "~5.8.3",
     "vite": "^7.0.0",
@@ -22,8 +24,11 @@
   "scripts": {
     "build": "tsc -b && vite build",
     "dev": "vite",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"*.{json,md,html,ts}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"*.{json,md,html,ts}\"",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:rules": "npx -y firebase-tools@15.39.0 emulators:exec --only firestore --project demo-panic-support \"vitest run --config vitest.rules.config.ts\"",
     "test:watch": "vitest"
   },
   "type": "module",

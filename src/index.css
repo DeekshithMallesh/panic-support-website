@@ -16,7 +16,7 @@
   --color-mist-50: #1d2b24;
   --color-mist-100: #29382f;
   --color-mist-300: #4f6257;
-  --color-mist-500: #66786d;
+  --color-mist-500: #55685a;
   --color-mist-600: #596d61;
   --color-softblue-300: #466d86;
   --color-warm-300: #846337;
@@ -28,7 +28,7 @@
   --color-secondary-500: #376b54;
   --color-accent-500: #c77d5b;
   --color-warning-400: #c77d5b;
-  --color-muted-foreground: #66786d;
+  --color-muted-foreground: #55685a;
   --font-sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     sans-serif;
   --font-display: "Fraunces", ui-serif, Georgia, serif;
@@ -75,7 +75,10 @@ html[data-theme="night"] {
   --color-glow-300: #b8dcc5;
   --color-glow-400: #8bc39e;
   --color-glow-500: #6d9f80;
-  --color-glow-700: #416e52;
+  --color-glow-700: #a9cdb4;
+  --color-warm-300: #dcb98a;
+  --color-rosesoft-300: #e8a7b4;
+  --color-softblue-300: #a8c8dd;
   --color-mist-50: #f2f6f0;
   --color-mist-100: #e1eae1;
   --color-mist-300: #c0d0c3;
@@ -107,14 +110,14 @@ html[data-theme="read"] {
   --color-mist-50: #302b20;
   --color-mist-100: #403a2d;
   --color-mist-300: #5e5646;
-  --color-mist-500: #716855;
+  --color-mist-500: #625a4a;
   --color-mist-600: #655d4d;
   --color-primary-500: #71835a;
   --color-primary-400: #526a46;
   --color-primary-600: #526a46;
   --color-primary-700: #3e5638;
   --color-secondary-500: #40543a;
-  --color-muted-foreground: #716855;
+  --color-muted-foreground: #625a4a;
   --surface-white: #faf7ef;
 }
 
@@ -132,6 +135,13 @@ html[data-theme="read"] {
 }
 
 .font-bengali {
+  font-family: "Noto Sans Bengali", var(--font-sans);
+}
+
+/* Bangla UI (#78): use the already-loaded Noto Sans Bengali everywhere,
+   including display headings whose Latin serif has no Bengali glyphs. */
+html[lang="bn"] body,
+html[lang="bn"] .font-display {
   font-family: "Noto Sans Bengali", var(--font-sans);
 }
 
@@ -259,7 +269,17 @@ button {
 
 :focus-visible {
   outline: 2px solid var(--color-glow-400);
-  outline-offset: 3px;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-glow-500) 25%, transparent);
+}
+
+/* Keyboard focus on fields: input:focus above removes the outline, so
+   restore a clear ring for :focus-visible specifically (#152). */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--color-glow-400);
+  outline-offset: 1px;
 }
 
 html {
@@ -373,6 +393,15 @@ p, li, dd, h1, h2, h3 { overflow-wrap: break-word; }
 img, video, iframe, svg { max-width: 100%; }
 ::placeholder { color: var(--color-mist-600); opacity: 1; }
 button, [role='button'] { touch-action: manipulation; }
+/* 44px minimum tap height for primary controls (#148); inline text links
+   are deliberately excluded so paragraph layout does not shift. */
+button, summary, select { min-height: 2.75rem; }
+button { overflow-wrap: break-word; }
+/* Keep keyboard focus clear of the sticky header / fixed bottom nav (#139). */
+button, a, input, textarea, select, summary, [tabindex] {
+  scroll-margin-top: 4.5rem;
+  scroll-margin-bottom: 7rem;
+}
 @media (max-width: 380px) {
   .tabbar-pad { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
 }

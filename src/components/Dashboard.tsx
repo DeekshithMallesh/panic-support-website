@@ -46,13 +46,15 @@ import {
 } from './icons';
 import ProgressTrendChart from './ProgressTrendChart';
 import SleepLogCard from './SleepLogCard';
+import { useIslamicComfort } from '../context/IslamicComfortContext';
+import { useLanguage, type StringKey } from '../i18n/LanguageContext';
 
-const MOODS: { id: MoodLog['mood']; label: string; dot: string }[] = [
-  { id: 'calm', label: 'Calm', dot: 'bg-glow-400' },
-  { id: 'okay', label: 'Okay', dot: 'bg-softblue-300' },
-  { id: 'anxious', label: 'Anxious', dot: 'bg-warm-300' },
-  { id: 'tense', label: 'Tense', dot: 'bg-accent-500' },
-  { id: 'low', label: 'Low', dot: 'bg-rosesoft-300' },
+const MOODS: { id: MoodLog['mood']; labelKey: StringKey; dot: string }[] = [
+  { id: 'calm', labelKey: 'dash.moodCalm', dot: 'bg-glow-400' },
+  { id: 'okay', labelKey: 'dash.moodOkay', dot: 'bg-softblue-300' },
+  { id: 'anxious', labelKey: 'dash.moodAnxious', dot: 'bg-warm-300' },
+  { id: 'tense', labelKey: 'dash.moodTense', dot: 'bg-accent-500' },
+  { id: 'low', labelKey: 'dash.moodLow', dot: 'bg-rosesoft-300' },
 ];
 
 
@@ -68,6 +70,7 @@ export default function Dashboard({
   onEmergency?: () => void;
 }) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const uid = user?.uid ?? null;
   const { items: sessions, error: sessionsError } = useCollection<PracticeSession>(
     uid,
@@ -91,12 +94,19 @@ export default function Dashboard({
 
   const hour = new Date().getHours();
   const greeting =
-    hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    hour < 12
+      ? t('dash.goodMorning')
+      : hour < 18
+        ? t('dash.goodAfternoon')
+        : t('dash.goodEvening');
   const displayName = user?.displayName || user?.email?.split('@')[0] || 'Friend';
 
   // Auto-updating hourly quote state
   const [now, setNow] = useState(() => Date.now());
   const [quoteMode, setQuoteMode] = useState<'motivational' | 'islamic'>('motivational');
+  // Islamic reflections appear only after explicit opt-in (#125).
+  const { optedIn: islamicOptedIn } = useIslamicComfort();
+  const effectiveQuoteMode = islamicOptedIn ? quoteMode : 'motivational';
   const [quoteOffset, setQuoteOffset] = useState(0);
   const [timedQuran, setTimedQuran] = useState<VerifiedQuranQuote>(() =>
     pickTimedItem(VERIFIED_QURAN_VERSES),
@@ -108,13 +118,13 @@ export default function Dashboard({
   }, []);
 
   useEffect(() => {
-    if (quoteMode !== 'islamic') return;
+    if (!islamicOptedIn || quoteMode !== 'islamic') return;
     const controller = new AbortController();
     void fetchTimedQuranAyah(quoteOffset, controller.signal).then(({ quote }) => {
       setTimedQuran(quote);
     });
     return () => controller.abort();
-  }, [quoteMode, quoteOffset, now]);
+  }, [islamicOptedIn, quoteMode, quoteOffset, now]);
 
   const smallStep = useMemo(() => {
     const dayNum = Math.floor(Date.now() / 86400000);
@@ -218,35 +228,35 @@ export default function Dashboard({
     accent?: 'calm' | 'warm';
   }[] = [
     {
-      title: 'Calm space & games',
-      body: 'Breathing, 5-4-3-2-1 grounding, and interactive calm games.',
+      title: t('dash.cardCalmTitle'),
+      body: t('dash.cardCalmBody'),
       Icon: IconHelp,
       action: onPanic,
       accent: 'calm',
     },
     {
-      title: 'Notes: feel, think, behave',
-      body: '30-second checkboxes & prompts or full CBT records.',
+      title: t('dash.cardNotesTitle'),
+      body: t('dash.cardNotesBody'),
       Icon: IconJournal,
       action: () => onTab('journal'),
     },
     {
-      title: 'Practice & synced audio',
-      body: 'Guided audio synced with transcript + spoken steps.',
+      title: t('dash.cardPracticeTitle'),
+      body: t('dash.cardPracticeBody'),
       Icon: IconLeaf,
       action: () => onTab('practice'),
     },
     {
-      title: 'Talk to AI companion',
-      body: 'Free keyless AI models + offline CBT guide.',
+      title: t('dash.cardChatTitle'),
+      body: t('dash.cardChatBody'),
       Icon: IconChat,
       action: () => onTab('chat'),
     },
     ...(onEmergency
       ? [
           {
-            title: 'Reach relative or friend',
-            body: '1-tap Call, WhatsApp, SMS, Share, or Email.',
+            title: t('dash.cardReachTitle'),
+            body: t('dash.cardReachBody'),
             Icon: IconHeart,
             action: onEmergency,
             accent: 'warm' as const,
@@ -256,36 +266,38 @@ export default function Dashboard({
     ...(onMore
       ? [
           {
-            title: 'Quotes & Faith corner',
-            body: 'Hourly motivational & verified Islamic reflections.',
+            title: t('dash.cardFaithTitle'),
+            body: islamicOptedIn
+              ? t('dash.cardFaithBodyOn')
+              : t('dash.cardFaithBodyOff'),
             Icon: IconHands,
             action: () => onMore('faith'),
           },
           {
-            title: 'Episode tracker',
-            body: 'Spot patterns and build confidence after attacks.',
+            title: t('dash.cardEpisodesTitle'),
+            body: t('dash.cardEpisodesBody'),
             Icon: IconChart,
             action: () => onMore('episodes'),
           },
           {
-            title: 'Nearby hospitals',
-            body: 'Find emergency clinics around your location.',
+            title: t('dash.cardHospitalsTitle'),
+            body: t('dash.cardHospitalsBody'),
             Icon: IconGround,
             action: () => onMore('emergency-map'),
           },
         ]
       : []),
     {
-      title: 'Learning library',
-      body: 'Latest panic/anxiety research & clear CBT guides.',
+      title: t('dash.cardLearnTitle'),
+      body: t('dash.cardLearnBody'),
       Icon: IconBook,
       action: () => onTab('learn'),
     },
     ...(onMore
       ? [
           {
-            title: 'Settings & safety plan',
-            body: 'Themes, trusted contacts, API key, and data export.',
+            title: t('dash.cardSettingsTitle'),
+            body: t('dash.cardSettingsBody'),
             Icon: IconGear,
             action: () => onMore('settings'),
           },
@@ -294,10 +306,10 @@ export default function Dashboard({
   ];
 
   const metricCards = [
-    { label: 'Practices', value: metrics.practices },
-    { label: 'Notes', value: metrics.journaled },
-    { label: 'Logged', value: metrics.logged },
-    { label: 'Day streak', value: metrics.streak },
+    { label: t('dash.metricPractices'), value: metrics.practices },
+    { label: t('dash.metricNotes'), value: metrics.journaled },
+    { label: t('dash.metricLogged'), value: metrics.logged },
+    { label: t('dash.metricStreak'), value: metrics.streak },
   ];
 
   return (
@@ -305,7 +317,7 @@ export default function Dashboard({
       <PageHeader
         kicker={greeting}
         title={displayName}
-        sub="Everything you need for panic waves, anxiety, or heavy low-energy days is right here."
+        sub={t('dash.sub')}
       />
 
       <LoadErrorNotice message={loadError} />
@@ -314,8 +326,8 @@ export default function Dashboard({
         {/* Left column: Complete Feature Discovery + Mood Check-in + Timed Reflection */}
         <section className="space-y-6">
           <div>
-            <SectionTitle sub="All tools in one place — jump straight to what fits right now.">
-              What do you need?
+            <SectionTitle sub={t('dash.whatNeedSub')}>
+              {t('dash.whatNeed')}
             </SectionTitle>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {needCards.map((c) => (
@@ -352,15 +364,15 @@ export default function Dashboard({
           </div>
 
           {/* Timed Auto-Updating Quote Card */}
-          {motivation.prefs.hidden && quoteMode === 'motivational' ? (
+          {motivation.prefs.hidden && effectiveQuoteMode === 'motivational' ? (
             <Card className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-mist-500">Motivational notes are hidden.</p>
+              <p className="text-sm text-mist-500">{t('dash.hiddenNotes')}</p>
               <button
                 type="button"
                 onClick={() => void motivation.update({ hidden: false })}
                 className="min-h-10 rounded-full border border-glow-400/35 bg-glow-500/15 px-3 text-xs font-semibold text-glow-300"
               >
-                Show encouragement
+                {t('dash.showEncouragement')}
               </button>
             </Card>
           ) : (
@@ -380,8 +392,9 @@ export default function Dashboard({
                       : 'border-night-700 text-mist-500'
                   }`}
                 >
-                  Motivational
+                  {t('dash.motivational')}
                 </button>
+                {islamicOptedIn && (
                 <button
                   type="button"
                   onClick={() => setQuoteMode('islamic')}
@@ -394,17 +407,18 @@ export default function Dashboard({
                 >
                   Islamic
                 </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setQuoteOffset((o) => o + 1)}
                   className="rounded-full border border-night-700 px-2.5 py-1 text-[11px] font-medium text-mist-300 hover:text-mist-50"
                 >
-                  Next
+                  {t('dash.next')}
                 </button>
               </div>
             </div>
 
-            {quoteMode === 'motivational' ? (
+            {effectiveQuoteMode === 'motivational' ? (
               <>
                 <p className="mb-1 text-xs font-medium text-mist-500">
                   {timedMotivation.label}
@@ -455,7 +469,7 @@ export default function Dashboard({
             <Card className="border-glow-400/20 bg-glow-500/5">
               <h3 className="mb-3 flex items-center gap-2 font-display text-lg text-mist-50">
                 <IconMood className="h-5 w-5 text-glow-300" />
-                How are you feeling right now?
+                {t('dash.moodTitle')}
               </h3>
               <div className="flex flex-wrap gap-2">
                 {MOODS.map((mood) => (
@@ -470,14 +484,12 @@ export default function Dashboard({
                     }`}
                   >
                     <span className={`h-2.5 w-2.5 rounded-full ${mood.dot}`} />
-                    {mood.label}
+                    {t(mood.labelKey)}
                   </button>
                 ))}
               </div>
               <p className="mt-3 text-xs leading-relaxed text-mist-500">
-                {selectedMood
-                  ? 'Noted. Whatever you feel right now is allowed to be here.'
-                  : 'A private check-in, saved only under your account. Nothing is shared.'}
+                {selectedMood ? t('dash.moodNoted') : t('dash.moodPrivate')}
               </p>
               {moodError && (
                 <p role="alert" className="mt-2 text-xs leading-relaxed text-rosesoft-300">
@@ -490,7 +502,7 @@ export default function Dashboard({
 
         {/* Right column: Progress Metrics, Trend Chart, Small Step, Sleep Log */}
         <section>
-          <SectionTitle sub="Gentle signals of the work you are doing.">Your progress</SectionTitle>
+          <SectionTitle sub={t('dash.progressSub')}>{t('dash.progress')}</SectionTitle>
           <div className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {metricCards.map((m) => (
               <Card key={m.label} className="!rounded-2xl !p-3.5 text-center sm:!p-4">
@@ -508,7 +520,7 @@ export default function Dashboard({
             loading={episodesLoading || moodsLoading}
           />
 
-          <SectionTitle>A small step for today</SectionTitle>
+          <SectionTitle>{t('dash.smallStep')}</SectionTitle>
           <Card className="mb-4 border-glow-400/25 bg-glow-500/10">
             <p className="mb-4 leading-relaxed text-mist-100">{smallStep}</p>
             <button
@@ -517,7 +529,7 @@ export default function Dashboard({
               className="inline-flex min-h-11 items-center gap-2 rounded-full border border-glow-400/35 bg-glow-400/15 px-4 py-2 text-sm font-medium text-glow-300 hover:bg-glow-400/25 disabled:opacity-60"
             >
               <IconCheck className="h-4 w-4" />
-              {stepDoneToday ? 'Done today' : markingStep ? 'Saving…' : 'Mark as done'}
+              {stepDoneToday ? t('dash.doneToday') : markingStep ? t('dash.saving') : t('dash.markDone')}
             </button>
             {stepError && (
               <p role="alert" className="mt-2 text-xs leading-relaxed text-rosesoft-300">
@@ -525,8 +537,7 @@ export default function Dashboard({
               </p>
             )}
             <p className="mt-3 text-xs leading-relaxed text-mist-500">
-              Doing one meaningful thing, even with some anxiety present, is how
-              confidence grows.
+              {t('dash.smallStepNote')}
             </p>
           </Card>
 

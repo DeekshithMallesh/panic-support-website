@@ -33,7 +33,7 @@ export function PageHeader({
   return (
     <header className={`mb-6 rise-in ${className}`}>
       {kicker && (
-        <p className="text-[11px] uppercase tracking-[0.2em] text-glow-400/80 mb-1.5 font-medium">
+        <p className="text-[11px] uppercase tracking-[0.2em] text-glow-400 mb-1.5 font-medium">
           {kicker}
         </p>
       )}
@@ -179,7 +179,7 @@ export function Chip({
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-full px-4 py-2 text-sm font-medium border whitespace-nowrap ${
+      className={`inline-flex min-h-11 items-center justify-center rounded-full px-4 py-2 text-sm font-medium border whitespace-nowrap ${
         active
           ? 'bg-glow-400/15 border-glow-400/40 text-glow-300'
           : 'bg-night-900/40 border-white/10 text-mist-500 hover:text-mist-300 hover:border-white/20'

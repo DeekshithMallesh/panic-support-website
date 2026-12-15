@@ -53,7 +53,7 @@ Panic Support Website is built around the idea that people managing panic and an
 
 ```text
 src/
-  assets/audio/        Guided meditation audio (verify licensing before public distribution)
+  assets/audio/        Guided meditation audio (see docs/AUDIO-LICENSING.md)
   components/          Screens and UI components
   context/             Auth and appearance state
   data/                Techniques, meditations, learning content, faith references
@@ -108,6 +108,27 @@ Re-run tests automatically as you edit files:
 ```bash
 npm run test:watch
 ```
+
+Firestore security rules have their own emulator-based tests in
+`tests/firestore-rules.ts` (#158). They need a Java runtime (the
+Firestore emulator requires it) and download a pinned `firebase-tools`
+on first run; they use a demo project only, never production data:
+
+```bash
+npm run test:rules
+```
+
+Formatting uses Prettier (`.prettierrc.json`, matching the existing
+single-quote/semicolon style):
+
+```bash
+npm run format        # rewrite files
+npm run format:check  # report only
+```
+
+`format:check` is not a CI gate yet: most existing files predate the
+config, so enabling it needs one dedicated formatting pass first
+(coordinate with the ESLint work in #4 to avoid churn conflicts).
 
 Test files live next to the code they cover and are named `*.test.ts` or `*.test.tsx` (for example `src/App.test.tsx`). Shared setup in `src/test/setup.ts` imports the jest-dom matchers only; it does not add a `matchMedia` stub because the App tests render the real sign-in screen, dashboard, and guest Panic Mode, while mocking the auth and appearance contexts, inactive screens, collection hook, and database functions. They do not mock `./lib/firebase`, `firebase/auth`, or `firebase/firestore` directly.
 
@@ -188,6 +209,11 @@ Before publishing this repository publicly, review the following:
 ## License
 
 This project is licensed under the MIT License. See the `LICENSE` file for details.
+
+Audio provenance is tracked separately in
+[`docs/AUDIO-LICENSING.md`](docs/AUDIO-LICENSING.md): the bundled
+meditation MP3s are AI-generated and their redistribution terms are
+not yet documented, so do not assume the MIT licence covers them.
 
 ## Suggested next steps
 

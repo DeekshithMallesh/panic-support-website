@@ -1,0 +1,510 @@
+/**
+ * Bangla / English language toggle for the core UI (issue #78).
+ *
+ * Scope: core navigation, Dashboard, Panic Mode, and the auth screen.
+ * Any string without a Bangla translation falls back to English, and
+ * user-generated content (notes, coping card, journal) is never
+ * translated or altered.
+ *
+ * The choice is kept in localStorage so it applies on the signed-out
+ * auth screen too, and — when signed in — synced to the user's own
+ * settings doc (users/{uid}/settings/language), like the other synced
+ * settings, so it follows the account across devices.
+ */
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useAuth } from '../context/AuthContext';
+// NOTE: lib/db (Firestore) is imported dynamically below, only when
+// signed in, so it stays out of the first-screen entry chunk (#123).
+
+export type Language = 'en' | 'bn';
+
+export const LANGUAGE_STORAGE_KEY = 'psw_language';
+
+const en = {
+  'nav.home': 'Home',
+  'nav.notes': 'Notes',
+  'nav.practice': 'Practice',
+  'nav.learn': 'Learn',
+  'nav.chat': 'Chat',
+  'nav.more': 'More',
+  'nav.episodes': 'Episode tracker',
+  'nav.faith': 'Faith corner',
+  'nav.hospitals': 'Nearby hospitals',
+  'nav.settings': 'Settings',
+  'nav.episodesHint': 'A calm record of what passed',
+  'nav.faithHint': 'Optional space for reflection',
+  'nav.hospitalsHint': 'Find hospitals near you',
+  'nav.settingsHint': 'Appearance, profile, and safety',
+  'nav.navigation': 'Navigation',
+  'nav.collapse': 'Collapse navigation',
+  'nav.expand': 'Expand navigation',
+  'nav.calmSpace': 'Calm space',
+  'nav.reachSomeone': 'Reach someone',
+  'nav.reachRelative': 'Reach relative or friend',
+  'nav.reachHint': 'Call, WhatsApp, SMS, or email support',
+  'app.reachOut': 'Reach out',
+
+  'auth.tagline': 'Private · Calm · Yours',
+  'auth.subtitle':
+    'A quiet place to practice calm, understand panic, and grow confidence — one small step at a time.',
+  'auth.welcomeBack': 'Welcome back',
+  'auth.createSpace': 'Create your space',
+  'auth.resetTitle': 'Reset your password',
+  'auth.email': 'Email',
+  'auth.yourName': 'Your name',
+  'auth.namePlaceholder': 'Name shown on your dashboard',
+  'auth.password': 'Password',
+  'auth.passwordHint': 'At least 6 characters.',
+  'auth.show': 'Show',
+  'auth.hide': 'Hide',
+  'auth.showPassword': 'Show password',
+  'auth.hidePassword': 'Hide password',
+  'auth.pleaseWait': 'Please wait…',
+  'auth.signIn': 'Sign in',
+  'auth.createAccount': 'Create account',
+  'auth.sendReset': 'Send reset email',
+  'auth.newHere': 'New here? Create an account',
+  'auth.forgot': 'Forgot your password?',
+  'auth.backToSignIn': 'Back to sign in',
+  'auth.guestHelp':
+    'I need help now — open a calm space without an account',
+  'auth.reload': 'Reload app',
+  'auth.nameRequired': 'Please enter your name to create your account.',
+  'auth.resetSent': 'Password reset email sent. Check your inbox.',
+  'auth.somethingWrong': 'Something went wrong.',
+
+  'dash.goodMorning': 'Good morning',
+  'dash.goodAfternoon': 'Good afternoon',
+  'dash.goodEvening': 'Good evening',
+  'dash.sub':
+    'Everything you need for panic waves, anxiety, or heavy low-energy days is right here.',
+  'dash.whatNeed': 'What do you need?',
+  'dash.whatNeedSub': 'All tools in one place — jump straight to what fits right now.',
+  'dash.cardCalmTitle': 'Calm space & games',
+  'dash.cardCalmBody':
+    'Breathing, 5-4-3-2-1 grounding, and interactive calm games.',
+  'dash.cardNotesTitle': 'Notes: feel, think, behave',
+  'dash.cardNotesBody': '30-second checkboxes & prompts or full CBT records.',
+  'dash.cardPracticeTitle': 'Practice & synced audio',
+  'dash.cardPracticeBody':
+    'Guided audio synced with transcript + spoken steps.',
+  'dash.cardChatTitle': 'Talk to AI companion',
+  'dash.cardChatBody': 'Free keyless AI models + offline CBT guide.',
+  'dash.cardReachTitle': 'Reach relative or friend',
+  'dash.cardReachBody': '1-tap Call, WhatsApp, SMS, Share, or Email.',
+  'dash.cardFaithTitle': 'Quotes & Faith corner',
+  'dash.cardFaithBodyOn':
+    'Hourly motivational & verified Islamic reflections.',
+  'dash.cardFaithBodyOff':
+    'Hourly motivational notes, plus optional faith reflections you can turn on.',
+  'dash.cardEpisodesTitle': 'Episode tracker',
+  'dash.cardEpisodesBody': 'Spot patterns and build confidence after attacks.',
+  'dash.cardHospitalsTitle': 'Nearby hospitals',
+  'dash.cardHospitalsBody': 'Find emergency clinics around your location.',
+  'dash.cardLearnTitle': 'Learning library',
+  'dash.cardLearnBody': 'Latest panic/anxiety research & clear CBT guides.',
+  'dash.cardSettingsTitle': 'Settings & safety plan',
+  'dash.cardSettingsBody':
+    'Themes, trusted contacts, API key, and data export.',
+  'dash.hiddenNotes': 'Motivational notes are hidden.',
+  'dash.showEncouragement': 'Show encouragement',
+  'dash.motivational': 'Motivational',
+  'dash.next': 'Next',
+  'dash.moodTitle': 'How are you feeling right now?',
+  'dash.moodCalm': 'Calm',
+  'dash.moodOkay': 'Okay',
+  'dash.moodAnxious': 'Anxious',
+  'dash.moodTense': 'Tense',
+  'dash.moodLow': 'Low',
+  'dash.moodNoted':
+    'Noted. Whatever you feel right now is allowed to be here.',
+  'dash.moodPrivate':
+    'A private check-in, saved only under your account. Nothing is shared.',
+  'dash.progress': 'Your progress',
+  'dash.progressSub': 'Gentle signals of the work you are doing.',
+  'dash.metricPractices': 'Practices',
+  'dash.metricNotes': 'Notes',
+  'dash.metricLogged': 'Logged',
+  'dash.metricStreak': 'Day streak',
+  'dash.smallStep': 'A small step for today',
+  'dash.doneToday': 'Done today',
+  'dash.saving': 'Saving…',
+  'dash.markDone': 'Mark as done',
+  'dash.smallStepNote':
+    'Doing one meaningful thing, even with some anxiety present, is how confidence grows.',
+
+  'panic.youAreHere': 'You are here',
+  'panic.youAreSafe': 'You are safe.',
+  'panic.feelingPass':
+    'This feeling is uncomfortable, not dangerous. It will pass on its own.',
+  'panic.reachSomeone': 'Reach someone',
+  'panic.close': 'Close panic mode',
+  'panic.tabAll': 'All calm tools',
+  'panic.tabBreathing': 'Breathing',
+  'panic.tabGames': 'Interactive games',
+  'panic.tabGrounding': '5-4-3-2-1 Grounding',
+  'panic.breathingGuide': 'Breathing guide',
+  'panic.breathingIntro':
+    'Optional: choose a pattern and follow the circle. Nothing to force — skip this if breath focus bothers you.',
+  'panic.patternCalm': 'Calm 4–6',
+  'panic.patternBox': 'Box 4–4–4–4',
+  'panic.patternRelax': 'Relax 4–7–8',
+  'panic.startBreathing': 'Start breathing guide',
+  'panic.breatheIn': 'Breathe in',
+  'panic.hold': 'Hold',
+  'panic.breatheOut': 'Breathe out',
+  'panic.rest': 'Rest',
+  'panic.stop': 'Stop',
+  'panic.inWord': 'in',
+  'panic.holdWord': 'hold',
+  'panic.outWord': 'out',
+  'panic.restWord': 'rest',
+  'panic.breath': 'breath',
+  'panic.breaths': 'breaths',
+  'panic.easyUnforced': 'easy, unforced',
+  'panic.groundingTitle': 'Grounding: 5-4-3-2-1',
+  'panic.atYourPace': 'At your pace',
+  'panic.guided60': '60-second guided',
+  'panic.promptSee': 'Tap 5 things you can see around you.',
+  'panic.promptFeel':
+    'Tap 4 things you can feel (clothes, chair, air, floor).',
+  'panic.promptHear': 'Tap 3 sounds you can hear right now.',
+  'panic.promptSmell': 'Tap 2 things you can smell (or notice fresh air).',
+  'panic.promptTaste': 'Tap 1 thing you can taste (or sip water).',
+  'panic.tapCircles':
+    'Tap each circle as you notice one ({done}/{total}). No rush.',
+  'panic.wellDone': 'Well done.',
+  'panic.hereMoment':
+    'You are here, in this moment. The feeling will pass.',
+  'panic.doAgain': 'Do it again',
+  'panic.back': 'Back',
+  'panic.next': 'Next',
+  'panic.finish': 'Finish',
+  'panic.gamesTitle': 'Interactive calming games',
+  'panic.copingCard': 'My coping card',
+  'panic.edit': 'Edit',
+  'panic.cancel': 'Cancel',
+  'panic.writeCalm':
+    'Write this when you are calm, read it when you need it.',
+  'panic.saveCoping': 'Save coping card',
+  'panic.saving': 'Saving…',
+  'panic.letItBe': 'Let it be there',
+  'panic.letItBeBody':
+    'You do not have to fight this feeling or make it disappear. Try to let it be present, like a wave passing through. Keep doing one small, safe thing — sit, sip water, feel your feet on the floor.',
+  'panic.logNote':
+    'When it passes, logging what happened builds evidence that you got through it.',
+  'panic.logEpisode': 'Log this episode',
+  'panic.guestNote':
+    'Guest mode shows calming tools only — nothing is saved. Closing this space returns to the sign-in screen.',
+} as const;
+
+export type StringKey = keyof typeof en;
+
+const bn: Partial<Record<StringKey, string>> = {
+  'nav.home': 'হোম',
+  'nav.notes': 'নোট',
+  'nav.practice': 'অনুশীলন',
+  'nav.learn': 'শিখুন',
+  'nav.chat': 'চ্যাট',
+  'nav.more': 'আরও',
+  'nav.episodes': 'এপিসোড ট্র্যাকার',
+  'nav.faith': 'বিশ্বাসের কোণ',
+  'nav.hospitals': 'কাছের হাসপাতাল',
+  'nav.settings': 'সেটিংস',
+  'nav.episodesHint': 'যা পেরিয়ে গেছে তার শান্ত রেকর্ড',
+  'nav.faithHint': 'ভাবনার জন্য ঐচ্ছিক জায়গা',
+  'nav.hospitalsHint': 'আপনার কাছের হাসপাতাল খুঁজুন',
+  'nav.settingsHint': 'চেহারা, প্রোফাইল ও নিরাপত্তা',
+  'nav.navigation': 'নেভিগেশন',
+  'nav.collapse': 'নেভিগেশন ছোট করুন',
+  'nav.expand': 'নেভিগেশন বড় করুন',
+  'nav.calmSpace': 'শান্ত জায়গা',
+  'nav.reachSomeone': 'কারো কাছে পৌঁছান',
+  'nav.reachRelative': 'আত্মীয় বা বন্ধুর কাছে পৌঁছান',
+  'nav.reachHint': 'কল, WhatsApp, SMS বা ইমেইলে সহায়তা',
+  'app.reachOut': 'সহায়তা চান',
+
+  'auth.tagline': 'ব্যক্তিগত · শান্ত · আপনার',
+  'auth.subtitle':
+    'শান্ত অনুশীলন, প্যানিক বোঝা এবং আত্মবিশ্বাস বাড়ানোর একটি নিরিবিলি জায়গা — একবারে একটি ছোট পদক্ষেপ।',
+  'auth.welcomeBack': 'আবার স্বাগতম',
+  'auth.createSpace': 'আপনার জায়গা তৈরি করুন',
+  'auth.resetTitle': 'পাসওয়ার্ড রিসেট করুন',
+  'auth.email': 'ইমেইল',
+  'auth.yourName': 'আপনার নাম',
+  'auth.namePlaceholder': 'ড্যাশবোর্ডে দেখানো নাম',
+  'auth.password': 'পাসওয়ার্ড',
+  'auth.passwordHint': 'কমপক্ষে 6টি অক্ষর।',
+  'auth.show': 'দেখান',
+  'auth.hide': 'লুকান',
+  'auth.showPassword': 'পাসওয়ার্ড দেখান',
+  'auth.hidePassword': 'পাসওয়ার্ড লুকান',
+  'auth.pleaseWait': 'অনুগ্রহ করে অপেক্ষা করুন…',
+  'auth.signIn': 'সাইন ইন করুন',
+  'auth.createAccount': 'অ্যাকাউন্ট তৈরি করুন',
+  'auth.sendReset': 'রিসেট ইমেইল পাঠান',
+  'auth.newHere': 'নতুন এখানে? অ্যাকাউন্ট তৈরি করুন',
+  'auth.forgot': 'পাসওয়ার্ড ভুলে গেছেন?',
+  'auth.backToSignIn': 'সাইন ইনে ফিরে যান',
+  'auth.guestHelp':
+    'আমার এখনই সাহায্য দরকার — অ্যাকাউন্ট ছাড়াই শান্ত জায়গা খুলুন',
+  'auth.reload': 'অ্যাপ আবার লোড করুন',
+  'auth.nameRequired': 'অ্যাকাউন্ট তৈরি করতে আপনার নাম লিখুন।',
+  'auth.resetSent': 'পাসওয়ার্ড রিসেট ইমেইল পাঠানো হয়েছে। আপনার ইনবক্স দেখুন।',
+  'auth.somethingWrong': 'কিছু একটা ভুল হয়েছে।',
+
+  'dash.goodMorning': 'শুভ সকাল',
+  'dash.goodAfternoon': 'শুভ অপরাহ্ণ',
+  'dash.goodEvening': 'শুভ সন্ধ্যা',
+  'dash.sub':
+    'প্যানিকের ঢেউ, উদ্বেগ বা ভারী কম-শক্তির দিনের জন্য যা যা দরকার, সব এখানেই আছে।',
+  'dash.whatNeed': 'আপনার কী দরকার?',
+  'dash.whatNeedSub':
+    'সব টুল এক জায়গায় — এখন যেটা মানানসই, সোজা সেখানে যান।',
+  'dash.cardCalmTitle': 'শান্ত জায়গা ও খেলা',
+  'dash.cardCalmBody':
+    'শ্বাস-প্রশ্বাস, 5-4-3-2-1 গ্রাউন্ডিং এবং ইন্টারঅ্যাক্টিভ শান্ত খেলা।',
+  'dash.cardNotesTitle': 'নোট: অনুভব, ভাবনা, আচরণ',
+  'dash.cardNotesBody': '30-সেকেন্ডের চেকবক্স ও প্রম্পট অথবা পূর্ণ CBT রেকর্ড।',
+  'dash.cardPracticeTitle': 'অনুশীলন ও সিঙ্ক করা অডিও',
+  'dash.cardPracticeBody':
+    'ট্রান্সক্রিপ্ট ও বলা ধাপের সঙ্গে সিঙ্ক করা গাইডেড অডিও।',
+  'dash.cardChatTitle': 'AI সঙ্গীর সঙ্গে কথা বলুন',
+  'dash.cardChatBody': 'ফ্রি কী-ছাড়া AI মডেল + অফলাইন CBT গাইড।',
+  'dash.cardReachTitle': 'আত্মীয় বা বন্ধুর কাছে পৌঁছান',
+  'dash.cardReachBody': '1-ট্যাপে কল, WhatsApp, SMS, শেয়ার বা ইমেইল।',
+  'dash.cardFaithTitle': 'উক্তি ও বিশ্বাসের কোণ',
+  'dash.cardFaithBodyOn':
+    'প্রতি ঘণ্টায় অনুপ্রেরণামূলক ও যাচাইকৃত ইসলামিক ভাবনা।',
+  'dash.cardFaithBodyOff':
+    'প্রতি ঘণ্টায় অনুপ্রেরণামূলক নোট, সঙ্গে ঐচ্ছিক বিশ্বাসের ভাবনা যা আপনি চালু করতে পারেন।',
+  'dash.cardEpisodesTitle': 'এপিসোড ট্র্যাকার',
+  'dash.cardEpisodesBody': 'ধাঁচ লক্ষ করুন এবং আক্রমণের পর আত্মবিশ্বাস গড়ুন।',
+  'dash.cardHospitalsTitle': 'কাছের হাসপাতাল',
+  'dash.cardHospitalsBody': 'আপনার অবস্থানের কাছের জরুরি ক্লিনিক খুঁজুন।',
+  'dash.cardLearnTitle': 'শেখার লাইব্রেরি',
+  'dash.cardLearnBody': 'সর্বশেষ প্যানিক/উদ্বেগ গবেষণা ও পরিষ্কার CBT গাইড।',
+  'dash.cardSettingsTitle': 'সেটিংস ও নিরাপত্তা পরিকল্পনা',
+  'dash.cardSettingsBody': 'থিম, বিশ্বস্ত যোগাযোগ, API কী এবং ডেটা রপ্তানি।',
+  'dash.hiddenNotes': 'অনুপ্রেরণামূলক নোট লুকানো আছে।',
+  'dash.showEncouragement': 'উৎসাহ দেখান',
+  'dash.motivational': 'অনুপ্রেরণামূলক',
+  'dash.next': 'পরেরটি',
+  'dash.moodTitle': 'এই মুহূর্তে কেমন লাগছে?',
+  'dash.moodCalm': 'শান্ত',
+  'dash.moodOkay': 'ঠিক আছে',
+  'dash.moodAnxious': 'উদ্বিগ্ন',
+  'dash.moodTense': 'টানটান',
+  'dash.moodLow': 'মন খারাপ',
+  'dash.moodNoted':
+    'লিখে রাখা হলো। এখন যা অনুভব করছেন, তা এখানে থাকতে পারে।',
+  'dash.moodPrivate':
+    'ব্যক্তিগত চেক-ইন, শুধু আপনার অ্যাকাউন্টে সংরক্ষিত। কিছুই শেয়ার করা হয় না।',
+  'dash.progress': 'আপনার অগ্রগতি',
+  'dash.progressSub': 'আপনি যে কাজ করছেন তার মৃদু ইঙ্গিত।',
+  'dash.metricPractices': 'অনুশীলন',
+  'dash.metricNotes': 'নোট',
+  'dash.metricLogged': 'লগ করা',
+  'dash.metricStreak': 'দিনের ধারা',
+  'dash.smallStep': 'আজকের জন্য একটি ছোট পদক্ষেপ',
+  'dash.doneToday': 'আজ হয়ে গেছে',
+  'dash.saving': 'সংরক্ষণ হচ্ছে…',
+  'dash.markDone': 'হয়ে গেছে বলে চিহ্নিত করুন',
+  'dash.smallStepNote':
+    'উদ্বেগ থাকলেও একটি অর্থপূর্ণ কাজ করাই আত্মবিশ্বাস বাড়ার উপায়।',
+
+  'panic.youAreHere': 'আপনি এখানে আছেন',
+  'panic.youAreSafe': 'আপনি নিরাপদ।',
+  'panic.feelingPass':
+    'এই অনুভূতিটা অস্বস্তিকর, বিপজ্জনক নয়। নিজে থেকেই কেটে যাবে।',
+  'panic.reachSomeone': 'কারো কাছে পৌঁছান',
+  'panic.close': 'প্যানিক মোড বন্ধ করুন',
+  'panic.tabAll': 'সব শান্ত টুল',
+  'panic.tabBreathing': 'শ্বাস-প্রশ্বাস',
+  'panic.tabGames': 'ইন্টারঅ্যাক্টিভ খেলা',
+  'panic.tabGrounding': '5-4-3-2-1 গ্রাউন্ডিং',
+  'panic.breathingGuide': 'শ্বাসের গাইড',
+  'panic.breathingIntro':
+    'ঐচ্ছিক: একটি ধাঁচ বেছে বৃত্তটি অনুসরণ করুন। জোর করার কিছু নেই — শ্বাসে মন দিতে অসুবিধা হলে এটি বাদ দিন।',
+  'panic.patternCalm': 'শান্ত 4–6',
+  'panic.patternBox': 'বক্স 4–4–4–4',
+  'panic.patternRelax': 'রিল্যাক্স 4–7–8',
+  'panic.startBreathing': 'শ্বাসের গাইড শুরু করুন',
+  'panic.breatheIn': 'শ্বাস নিন',
+  'panic.hold': 'ধরে রাখুন',
+  'panic.breatheOut': 'শ্বাস ছাড়ুন',
+  'panic.rest': 'বিশ্রাম',
+  'panic.stop': 'থামুন',
+  'panic.inWord': 'ভেতরে',
+  'panic.holdWord': 'ধরে',
+  'panic.outWord': 'বাইরে',
+  'panic.restWord': 'বিশ্রাম',
+  'panic.breath': 'শ্বাস',
+  'panic.breaths': 'শ্বাস',
+  'panic.easyUnforced': 'সহজ, জোর ছাড়া',
+  'panic.groundingTitle': 'গ্রাউন্ডিং: 5-4-3-2-1',
+  'panic.atYourPace': 'আপনার গতিতে',
+  'panic.guided60': '60-সেকেন্ডের গাইডেড',
+  'panic.promptSee': 'আপনার চারপাশে দেখতে পাওয়া 5টি জিনিসে ট্যাপ করুন।',
+  'panic.promptFeel':
+    'অনুভব করতে পারা 4টি জিনিসে ট্যাপ করুন (কাপড়, চেয়ার, বাতাস, মেঝে)।',
+  'panic.promptHear': 'এই মুহূর্তে শুনতে পাওয়া 3টি শব্দে ট্যাপ করুন।',
+  'panic.promptSmell':
+    'গন্ধ পাওয়া 2টি জিনিসে ট্যাপ করুন (অথবা তাজা বাতাস লক্ষ করুন)।',
+  'panic.promptTaste': 'স্বাদ পাওয়া 1টি জিনিসে ট্যাপ করুন (অথবা পানি খান)।',
+  'panic.tapCircles':
+    'একটি লক্ষ করলেই প্রতিটি বৃত্তে ট্যাপ করুন ({done}/{total})। তাড়া নেই।',
+  'panic.wellDone': 'খুব ভালো।',
+  'panic.hereMoment': 'আপনি এখানে, এই মুহূর্তে আছেন। অনুভূতিটা কেটে যাবে।',
+  'panic.doAgain': 'আবার করুন',
+  'panic.back': 'পেছনে',
+  'panic.next': 'পরেরটি',
+  'panic.finish': 'শেষ করুন',
+  'panic.gamesTitle': 'ইন্টারঅ্যাক্টিভ শান্ত খেলা',
+  'panic.copingCard': 'আমার মোকাবিলার কার্ড',
+  'panic.edit': 'সম্পাদনা',
+  'panic.cancel': 'বাতিল',
+  'panic.writeCalm': 'শান্ত থাকলে এটি লিখুন, দরকার হলে পড়ুন।',
+  'panic.saveCoping': 'মোকাবিলার কার্ড সংরক্ষণ করুন',
+  'panic.saving': 'সংরক্ষণ হচ্ছে…',
+  'panic.letItBe': 'এটিকে থাকতে দিন',
+  'panic.letItBeBody':
+    'এই অনুভূতির সঙ্গে লড়াই করতে বা এটিকে মুছে ফেলতে হবে না। ঢেউয়ের মতো এটিকে উপস্থিত থাকতে দিন। একটি ছোট, নিরাপদ কাজ করে যান — বসুন, পানি খান, মেঝেতে পায়ের অনুভূতি নিন।',
+  'panic.logNote':
+    'কেটে গেলে, কী ঘটেছিল তা লিখে রাখলে প্রমাণ তৈরি হয় যে আপনি এটি পেরিয়ে এসেছেন।',
+  'panic.logEpisode': 'এই এপিসোড লগ করুন',
+  'panic.guestNote':
+    'অতিথি মোডে শুধু শান্ত করার টুল দেখায় — কিছুই সংরক্ষিত হয় না। এই জায়গা বন্ধ করলে সাইন-ইন স্ক্রিনে ফিরে যাবেন।',
+};
+
+const STRINGS: Record<Language, Partial<Record<StringKey, string>>> = {
+  en,
+  bn,
+};
+
+export function translate(
+  language: Language,
+  key: StringKey,
+  vars?: Record<string, string | number>,
+): string {
+  // Untranslated strings fall back to English, never to a raw key.
+  let text = STRINGS[language][key] ?? en[key] ?? key;
+  if (vars) {
+    for (const [name, value] of Object.entries(vars)) {
+      text = text.split(`{${name}}`).join(String(value));
+    }
+  }
+  return text;
+}
+
+interface LanguageValue {
+  language: Language;
+  setLanguage: (language: Language) => void;
+  t: (key: StringKey, vars?: Record<string, string | number>) => string;
+}
+
+const LanguageContext = createContext<LanguageValue | null>(null);
+
+function readStoredLanguage(): Language {
+  try {
+    return localStorage.getItem(LANGUAGE_STORAGE_KEY) === 'bn' ? 'bn' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+function storeLanguage(language: Language) {
+  try {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+  } catch {
+    // Storage unavailable: the in-memory choice still applies this session.
+  }
+}
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const uid = user?.uid ?? null;
+  const [language, setLanguageState] = useState<Language>(readStoredLanguage);
+  const languageRef = useRef(language);
+  languageRef.current = language;
+
+  useEffect(() => {
+    document.documentElement.lang = language === 'bn' ? 'bn' : 'en';
+    document.documentElement.dataset.language = language;
+  }, [language]);
+
+  // Pull the account-synced choice when signing in on a new device.
+  useEffect(() => {
+    if (!uid) return;
+    let active = true;
+    void import('../lib/db')
+      .then(({ getUserDoc }) =>
+        getUserDoc<{ language?: string }>(uid, 'settings', 'language'),
+      )
+      .then((doc) => {
+        if (!active) return;
+        if (doc?.language === 'bn' || doc?.language === 'en') {
+          storeLanguage(doc.language);
+          setLanguageState(doc.language);
+        }
+      })
+      .catch(() => {
+        // Offline or rules not deployed yet: keep the device choice.
+      });
+    return () => {
+      active = false;
+    };
+  }, [uid]);
+
+  const setLanguage = useCallback(
+    (next: Language) => {
+      storeLanguage(next);
+      setLanguageState(next);
+      if (uid) {
+        void import('../lib/db')
+          .then(({ setUserDoc }) =>
+            setUserDoc(uid, 'settings', 'language', { language: next }),
+          )
+          .catch(() => {
+            // Device choice already saved; sync retries on next change.
+          });
+      }
+    },
+    [uid],
+  );
+
+  const t = useCallback(
+    (key: StringKey, vars?: Record<string, string | number>) =>
+      translate(languageRef.current, key, vars),
+    // Re-create when language changes so consumers re-render with new text.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [language],
+  );
+
+  return (
+    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+      {children}
+    </LanguageContext.Provider>
+  );
+}
+
+export function useLanguage(): LanguageValue {
+  const value = useContext(LanguageContext);
+  if (value) return value;
+  // Safe fallback for isolated renders/tests: English, with the device
+  // choice still recorded if changed.
+  const language = readStoredLanguage();
+  return {
+    language,
+    setLanguage: storeLanguage,
+    t: (key, vars) => translate(language, key, vars),
+  };
+}

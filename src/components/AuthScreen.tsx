@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Card, Field, LogoMark, PrimaryButton, SafetyNote } from './ui';
+import { useLanguage } from '../i18n/LanguageContext';
 
 type Mode = 'signin' | 'signup' | 'reset';
 
@@ -16,6 +17,7 @@ export default function AuthScreen({
   onGuestHelp?: () => void;
 }) {
   const { signIn, signUp, resetPassword } = useAuth();
+  const { t } = useLanguage();
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -36,7 +38,7 @@ export default function AuthScreen({
     setError('');
     setInfo('');
     if (mode === 'signup' && !nickname.trim()) {
-      setError('Please enter your name to create your account.');
+      setError(t('auth.nameRequired'));
       return;
     }
     setBusy(true);
@@ -45,19 +47,19 @@ export default function AuthScreen({
       else if (mode === 'signup') await signUp(email.trim(), password, nickname.trim());
       else {
         await resetPassword(email.trim());
-        setInfo('Password reset email sent. Check your inbox.');
+        setInfo(t('auth.resetSent'));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong.');
+      setError(err instanceof Error ? err.message : t('auth.somethingWrong'));
     } finally {
       setBusy(false);
     }
   };
 
   const titles: Record<Mode, string> = {
-    signin: 'Welcome back',
-    signup: 'Create your space',
-    reset: 'Reset your password',
+    signin: t('auth.welcomeBack'),
+    signup: t('auth.createSpace'),
+    reset: t('auth.resetTitle'),
   };
 
   return (
@@ -68,14 +70,13 @@ export default function AuthScreen({
             <LogoMark size="lg" />
           </div>
           <p className="text-[11px] uppercase tracking-[0.22em] text-glow-400/80 mb-2 font-medium">
-            Private · Calm · Yours
+            {t('auth.tagline')}
           </p>
           <h1 className="font-display text-3xl text-mist-50 font-medium">
             Panic Support
           </h1>
           <p className="text-mist-500 mt-3 text-sm leading-relaxed">
-            A quiet place to practice calm, understand panic, and grow
-            confidence — one small step at a time.
+            {t('auth.subtitle')}
           </p>
         </div>
 
@@ -92,12 +93,12 @@ export default function AuthScreen({
                 className="underline underline-offset-2 mt-2"
                 onClick={() => window.location.reload()}
               >
-                Reload app
+                {t('auth.reload')}
               </button>
             </div>
           )}
           <form onSubmit={submit}>
-            <Field label="Email">
+            <Field label={t('auth.email')}>
               <input
                 type="email"
                 required
@@ -108,19 +109,19 @@ export default function AuthScreen({
               />
             </Field>
             {mode === 'signup' && (
-              <Field label="Your name">
+              <Field label={t('auth.yourName')}>
                 <input
                   type="text"
                   required
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
-                  placeholder="Name shown on your dashboard"
+                  placeholder={t('auth.namePlaceholder')}
                   autoComplete="name"
                 />
               </Field>
             )}
             {mode !== 'reset' && (
-              <Field label="Password" hint={mode === 'signup' ? 'At least 6 characters.' : undefined}>
+              <Field label={t('auth.password')} hint={mode === 'signup' ? t('auth.passwordHint') : undefined}>
                 <div className="relative">
                   <input
                     type={showPassword ? 'text' : 'password'}
@@ -133,12 +134,12 @@ export default function AuthScreen({
                   />
                   <button
                     type="button"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                     aria-pressed={showPassword}
                     onClick={() => setShowPassword((v) => !v)}
                     className="absolute inset-y-0 right-1 rounded-lg px-2.5 text-xs font-medium text-mist-500 hover:text-glow-300"
                   >
-                    {showPassword ? 'Hide' : 'Show'}
+                    {showPassword ? t('auth.hide') : t('auth.show')}
                   </button>
                 </div>
               </Field>
@@ -155,12 +156,12 @@ export default function AuthScreen({
             )}
             <PrimaryButton type="submit" disabled={busy}>
               {busy
-                ? 'Please wait…'
+                ? t('auth.pleaseWait')
                 : mode === 'signin'
-                  ? 'Sign in'
+                  ? t('auth.signIn')
                   : mode === 'signup'
-                    ? 'Create account'
-                    : 'Send reset email'}
+                    ? t('auth.createAccount')
+                    : t('auth.sendReset')}
             </PrimaryButton>
           </form>
 
@@ -171,13 +172,13 @@ export default function AuthScreen({
                   className="text-glow-300 block w-full"
                   onClick={() => changeMode('signup')}
                 >
-                  New here? Create an account
+                  {t('auth.newHere')}
                 </button>
                 <button
                   className="text-mist-500 hover:text-mist-300 block w-full"
                   onClick={() => changeMode('reset')}
                 >
-                  Forgot your password?
+                  {t('auth.forgot')}
                 </button>
               </>
             )}
@@ -186,7 +187,7 @@ export default function AuthScreen({
                 className="text-glow-300 block w-full"
                 onClick={() => changeMode('signin')}
               >
-                Back to sign in
+                {t('auth.backToSignIn')}
               </button>
             )}
           </div>
@@ -198,7 +199,7 @@ export default function AuthScreen({
             onClick={onGuestHelp}
             className="mt-5 w-full rounded-2xl border border-glow-400/30 bg-glow-400/10 px-4 py-3.5 text-sm font-medium text-glow-300 transition hover:bg-glow-400/20"
           >
-            I need help now — open a calm space without an account
+            {t('auth.guestHelp')}
           </button>
         )}
 

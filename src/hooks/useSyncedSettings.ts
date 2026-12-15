@@ -12,7 +12,7 @@
  */
 import { useEffect, useState } from 'react';
 import { onSnapshot, doc } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { db } from '../lib/firestore';
 
 const SYNC_PREF = 'psw_sync_key';
 const KEY_STORAGE = 'psw_openrouter_key';

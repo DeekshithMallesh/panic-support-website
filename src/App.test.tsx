@@ -86,7 +86,7 @@ describe("App", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { name: "You are safe." }),
+      await screen.findByRole("heading", { name: "You are safe." }, { timeout: 5000 }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Breathing guide" }),
@@ -96,7 +96,7 @@ describe("App", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the authenticated user name on the dashboard", () => {
+  it("shows the authenticated user name on the dashboard", async () => {
     setAuthState({
       user: {
         uid: "test-user",
@@ -108,7 +108,7 @@ describe("App", () => {
     render(<App />);
 
     expect(
-      screen.getByRole("heading", { name: "Test User" }),
+      await screen.findByRole("heading", { name: "Test User" }, { timeout: 5000 }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "What do you need?" }),

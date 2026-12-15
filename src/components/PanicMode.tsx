@@ -10,6 +10,7 @@ import type { CopingCard } from '../types';
 import CalmGames from './CalmGames';
 import TimedGroundingExercise from './TimedGroundingExercise';
 import { useModalDialog } from '../hooks/useModalDialog';
+import { useLanguage, type StringKey } from '../i18n/LanguageContext';
 import { Card, Field, GhostButton, PrimaryButton } from './ui';
 import {
   IconClose,
@@ -27,24 +28,25 @@ const DEFAULT_CARD: CopingCard = {
   updatedAt: 0,
 };
 
-const GROUNDING_STEPS = [
-  { count: 5, sense: 'see', prompt: 'Tap 5 things you can see around you.' },
-  { count: 4, sense: 'feel', prompt: 'Tap 4 things you can feel (clothes, chair, air, floor).' },
-  { count: 3, sense: 'hear', prompt: 'Tap 3 sounds you can hear right now.' },
-  { count: 2, sense: 'smell', prompt: 'Tap 2 things you can smell (or notice fresh air).' },
-  { count: 1, sense: 'taste', prompt: 'Tap 1 thing you can taste (or sip water).' },
+const GROUNDING_STEPS: { count: number; sense: string; promptKey: StringKey }[] = [
+  { count: 5, sense: 'see', promptKey: 'panic.promptSee' },
+  { count: 4, sense: 'feel', promptKey: 'panic.promptFeel' },
+  { count: 3, sense: 'hear', promptKey: 'panic.promptHear' },
+  { count: 2, sense: 'smell', promptKey: 'panic.promptSmell' },
+  { count: 1, sense: 'taste', promptKey: 'panic.promptTaste' },
 ];
 
 const BREATH_PATTERNS = [
-  { id: 'calm', label: 'Calm 4–6', in: 4, hold: 0, out: 6, rest: 0 },
-  { id: 'box', label: 'Box 4–4–4–4', in: 4, hold: 4, out: 4, rest: 4 },
-  { id: 'relax', label: 'Relax 4–7–8', in: 4, hold: 7, out: 8, rest: 0 },
+  { id: 'calm', labelKey: 'panic.patternCalm', in: 4, hold: 0, out: 6, rest: 0 },
+  { id: 'box', labelKey: 'panic.patternBox', in: 4, hold: 4, out: 4, rest: 4 },
+  { id: 'relax', labelKey: 'panic.patternRelax', in: 4, hold: 7, out: 8, rest: 0 },
 ] as const;
 
 type Phase = 'in' | 'hold' | 'out' | 'rest';
 const PHASE_ORDER: readonly Phase[] = ['in', 'hold', 'out', 'rest'];
 
 function BreathingGuide() {
+  const { t } = useLanguage();
   const [running, setRunning] = useState(false);
   const [patternId, setPatternId] = useState<'calm' | 'box' | 'relax'>('calm');
   const [phase, setPhase] = useState<Phase>('in');
@@ -111,8 +113,7 @@ function BreathingGuide() {
     return (
       <div className="text-center">
         <p className="mb-4 text-sm leading-relaxed text-mist-500">
-          Optional: choose a pattern and follow the circle. Nothing to force —
-          skip this if breath focus bothers you.
+          {t('panic.breathingIntro')}
         </p>
         <div className="mb-5 flex flex-wrap justify-center gap-2">
           {BREATH_PATTERNS.map((p) => (
@@ -126,7 +127,7 @@ function BreathingGuide() {
                   : 'border-white/10 text-mist-300 hover:border-glow-400/30 hover:bg-night-900/60'
               }`}
             >
-              {p.label}
+              {t(p.labelKey)}
             </button>
           ))}
         </div>
@@ -138,7 +139,7 @@ function BreathingGuide() {
           }}
           className="min-h-11 rounded-full border border-glow-400/35 bg-glow-400/15 px-6 py-2.5 text-sm font-medium text-glow-300 hover:bg-glow-400/25"
         >
-          Start breathing guide
+          {t('panic.startBreathing')}
         </button>
       </div>
     );
@@ -168,30 +169,33 @@ function BreathingGuide() {
       </div>
       <p className="mb-1 font-display text-2xl text-mist-50">
         {phase === 'in'
-          ? 'Breathe in'
+          ? t('panic.breatheIn')
           : phase === 'hold'
-            ? 'Hold'
+            ? t('panic.hold')
             : phase === 'out'
-              ? 'Breathe out'
-              : 'Rest'}
+              ? t('panic.breatheOut')
+              : t('panic.rest')}
       </p>
       <p className="mb-4 text-xs text-mist-600">
-        {patternId} · {pattern.in}s in
-        {pattern.hold > 0 ? ` / ${pattern.hold}s hold` : ''} / {pattern.out}s out
-        {pattern.rest > 0 ? ` / ${pattern.rest}s rest` : ''} · {cycles}{' '}
-        {cycles === 1 ? 'breath' : 'breaths'} · easy, unforced
+        {t(pattern.labelKey)} · {pattern.in}s {t('panic.inWord')}
+        {pattern.hold > 0 ? ` / ${pattern.hold}s ${t('panic.holdWord')}` : ''} /{' '}
+        {pattern.out}s {t('panic.outWord')}
+        {pattern.rest > 0 ? ` / ${pattern.rest}s ${t('panic.restWord')}` : ''} ·{' '}
+        {cycles} {cycles === 1 ? t('panic.breath') : t('panic.breaths')} ·{' '}
+        {t('panic.easyUnforced')}
       </p>
       <button
         onClick={stop}
         className="min-h-11 rounded-full border border-white/10 px-6 py-2 text-sm text-mist-300 hover:bg-white/5"
       >
-        Stop
+        {t('panic.stop')}
       </button>
     </div>
   );
 }
 
 function GroundingWalkthrough() {
+  const { t } = useLanguage();
   const [stepIdx, setStepIdx] = useState(0);
   const [tapped, setTapped] = useState<number[]>([]);
   const [done, setDone] = useState(false);
@@ -212,9 +216,9 @@ function GroundingWalkthrough() {
   if (done) {
     return (
       <div className="py-2 text-center">
-        <p className="mb-1 font-display text-lg text-glow-300">Well done.</p>
+        <p className="mb-1 font-display text-lg text-glow-300">{t('panic.wellDone')}</p>
         <p className="mb-3 text-sm leading-relaxed text-mist-500">
-          You are here, in this moment. The feeling will pass.
+          {t('panic.hereMoment')}
         </p>
         <button
           className="text-sm text-glow-300"
@@ -224,7 +228,7 @@ function GroundingWalkthrough() {
             setDone(false);
           }}
         >
-          Do it again
+          {t('panic.doAgain')}
         </button>
       </div>
     );
@@ -243,10 +247,10 @@ function GroundingWalkthrough() {
         ))}
       </div>
       <p className="mb-1 font-medium leading-relaxed text-mist-100">
-        {step.count} — {step.prompt}
+        {step.count} — {t(step.promptKey)}
       </p>
       <p className="mb-3 text-xs text-mist-600">
-        Tap each circle as you notice one ({tapped.length}/{step.count}). No rush.
+        {t('panic.tapCircles', { done: tapped.length, total: step.count })}
       </p>
       <div className="mb-4 flex flex-wrap gap-2">
         {Array.from({ length: step.count }, (_, idx) => idx + 1).map((n) => {
@@ -276,11 +280,11 @@ function GroundingWalkthrough() {
               setStepIdx(stepIdx - 1);
             }}
           >
-            Back
+            {t('panic.back')}
           </GhostButton>
         )}
         <PrimaryButton onClick={goNext}>
-          {stepIdx === GROUNDING_STEPS.length - 1 ? 'Finish' : 'Next'}
+          {stepIdx === GROUNDING_STEPS.length - 1 ? t('panic.finish') : t('panic.next')}
         </PrimaryButton>
       </div>
     </div>
@@ -300,6 +304,7 @@ export default function PanicMode({
   guest?: boolean;
 }) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [card, setCard] = useState<CopingCard>(DEFAULT_CARD);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -362,13 +367,13 @@ export default function PanicMode({
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.2em] text-glow-400/80">
-              You are here
+              {t('panic.youAreHere')}
             </p>
             <h1 id="panic-mode-title" className="font-display text-3xl font-medium text-mist-50">
-              You are safe.
+              {t('panic.youAreSafe')}
             </h1>
             <p className="mt-1.5 max-w-[44ch] text-sm leading-relaxed text-mist-500">
-              This feeling is uncomfortable, not dangerous. It will pass on its own.
+              {t('panic.feelingPass')}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -379,14 +384,14 @@ export default function PanicMode({
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-rosesoft-300/40 bg-rosesoft-300/15 px-3 text-xs font-semibold text-rosesoft-300 hover:bg-rosesoft-300/25"
               >
                 <IconHeart className="h-3.5 w-3.5" />
-                Reach someone
+                {t('panic.reachSomeone')}
               </button>
             )}
             <button
               ref={closeButtonRef}
               onClick={onClose}
-              aria-label="Close panic mode"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/10 text-mist-500 hover:text-mist-100"
+              aria-label={t('panic.close')}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/10 text-mist-500 hover:text-mist-100"
             >
               <IconClose className="h-4 w-4" />
             </button>
@@ -397,10 +402,10 @@ export default function PanicMode({
         <div className="mb-5 flex flex-wrap gap-2">
           {(
             [
-              { id: 'all', label: 'All calm tools' },
-              { id: 'breathe', label: 'Breathing' },
-              { id: 'games', label: 'Interactive games' },
-              { id: 'ground', label: '5-4-3-2-1 Grounding' },
+              { id: 'all', label: t('panic.tabAll') },
+              { id: 'breathe', label: t('panic.tabBreathing') },
+              { id: 'games', label: t('panic.tabGames') },
+              { id: 'ground', label: t('panic.tabGrounding') },
             ] as const
           ).map((tab) => (
             <button
@@ -424,7 +429,7 @@ export default function PanicMode({
             <Card>
               <h2 className="mb-3 flex items-center gap-2 font-display text-lg text-mist-50">
                 <IconWave className="h-4 w-4 text-glow-300" />
-                Breathing guide
+                {t('panic.breathingGuide')}
               </h2>
               <BreathingGuide />
             </Card>
@@ -434,13 +439,13 @@ export default function PanicMode({
             <Card>
               <h2 className="mb-3 flex items-center gap-2 font-display text-lg text-mist-50">
                 <IconGround className="h-4 w-4 text-glow-300" />
-                Grounding: 5-4-3-2-1
+                {t('panic.groundingTitle')}
               </h2>
               <div className="mb-4 flex gap-2" role="group" aria-label="Grounding style">
                 {(
                   [
-                    ['pace', 'At your pace'],
-                    ['timed', '60-second guided'],
+                    ['pace', t('panic.atYourPace')],
+                    ['timed', t('panic.guided60')],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -470,7 +475,7 @@ export default function PanicMode({
             <div className="lg:col-span-2">
               <div className="mb-1 flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-wider text-glow-300">
                 <IconSpark className="h-3.5 w-3.5" />
-                Interactive calming games
+                {t('panic.gamesTitle')}
               </div>
               <CalmGames />
             </div>
@@ -482,7 +487,7 @@ export default function PanicMode({
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="flex items-center gap-2 font-display text-lg text-mist-50">
                     <IconJournal className="h-4 w-4 text-glow-300" />
-                    My coping card
+                    {t('panic.copingCard')}
                   </h2>
                   {!guest && !cardLoadFailed && (
                     <button
@@ -492,7 +497,7 @@ export default function PanicMode({
                         setEditing(!editing);
                       }}
                     >
-                      {editing ? 'Cancel' : 'Edit'}
+                      {editing ? t('panic.cancel') : t('panic.edit')}
                     </button>
                   )}
                 </div>
@@ -506,7 +511,7 @@ export default function PanicMode({
                 )}
                 {editing ? (
                   <>
-                    <Field label="Write this when you are calm, read it when you need it.">
+                    <Field label={t('panic.writeCalm')}>
                       <textarea
                         rows={6}
                         value={draft}
@@ -514,7 +519,7 @@ export default function PanicMode({
                       />
                     </Field>
                     <PrimaryButton onClick={saveCard} disabled={savingCard}>
-                      {savingCard ? 'Saving…' : 'Save coping card'}
+                      {savingCard ? t('panic.saving') : t('panic.saveCoping')}
                     </PrimaryButton>
                   </>
                 ) : (
@@ -527,20 +532,17 @@ export default function PanicMode({
               <Card>
                 <h2 className="mb-2 flex items-center gap-2 font-display text-lg text-mist-50">
                   <IconHeart className="h-4 w-4 text-glow-300" />
-                  Let it be there
+                  {t('panic.letItBe')}
                 </h2>
                 <p className="mb-4 text-sm leading-relaxed text-mist-300">
-                  You do not have to fight this feeling or make it disappear. Try to
-                  let it be present, like a wave passing through. Keep doing one
-                  small, safe thing — sit, sip water, feel your feet on the floor.
+                  {t('panic.letItBeBody')}
                 </p>
                 {!guest && (
                   <div className="border-t border-night-700/70 pt-3">
                     <p className="mb-3 text-xs leading-relaxed text-mist-500">
-                      When it passes, logging what happened builds evidence that you got
-                      through it.
+                      {t('panic.logNote')}
                     </p>
-                    <PrimaryButton onClick={onLogEpisode}>Log this episode</PrimaryButton>
+                    <PrimaryButton onClick={onLogEpisode}>{t('panic.logEpisode')}</PrimaryButton>
                   </div>
                 )}
               </Card>
@@ -550,8 +552,7 @@ export default function PanicMode({
 
         {guest && (
           <p className="mt-4 text-center text-xs leading-relaxed text-mist-600">
-            Guest mode shows calming tools only — nothing is saved. Closing this space
-            returns to the sign-in screen.
+            {t('panic.guestNote')}
           </p>
         )}
       </div>

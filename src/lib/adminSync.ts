@@ -14,7 +14,7 @@ import {
   query,
   setDoc,
 } from 'firebase/firestore';
-import { db } from './firebase';
+import { db } from './firestore';
 import { sanitizeHttpUrl } from './admin';
 import type {
   AdminUserDirectoryEntry,
