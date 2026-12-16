@@ -210,7 +210,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Redirect (like GitHub): popup flow fails with auth/internal-error
         // under the site CSP/COOP headers; getRedirectResult handles return.
         await signInWithRedirect(auth, provider);
-        return result;
       }),
     signInWithGithubRedirect: () =>
       wrap(async () => {
