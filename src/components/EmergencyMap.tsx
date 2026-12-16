@@ -328,6 +328,11 @@ export function EmergencyMap() {
             if (!isCurrent()) return;
             setHospitals(found);
             setStatus('done');
+            if (current.accuracy && current.accuracy > 2000) {
+              setNotice(
+                `Your location is approximate (within about ${Math.round(current.accuracy / 1000)} km), which is common on laptops. Distances may be off, so please also check the map search.`,
+              );
+            }
             lastGoodRef.current = {
               location: current,
               hospitals: found,
@@ -435,14 +440,17 @@ export function EmergencyMap() {
   // If the hospital list cannot load (or none are listed) but we know the
   // user's location, a Google Maps hospital search embed still shows a
   // working map instead of a dead error screen.
+  // Even without a location (permission denied / timeout, common on
+  // laptops), still embed a Google Maps "hospital near me" search so the
+  // user gets a working map instead of only an error message. Google
+  // resolves "near me" from the browser/network itself.
   const googleMapsEmbedUrl = location
     ? `https://maps.google.com/maps?q=${encodeURIComponent(
         `hospital near ${location.latitude},${location.longitude}`,
       )}&output=embed`
-    : null;
+    : 'https://maps.google.com/maps?q=hospital+near+me&output=embed';
   const showGoogleMapsEmbed =
-    googleMapsEmbedUrl !== null &&
-    (status === 'error' || (status === 'done' && hospitals.length === 0));
+    status === 'error' || (status === 'done' && hospitals.length === 0);
 
   // Fit the map to the user plus every listed hospital. A fixed zoom 14
   // only covers a few kilometres, so most markers used to fall off the map.
@@ -597,8 +605,9 @@ export function EmergencyMap() {
             loading="lazy"
           />
           <p className="px-2 pt-3 text-xs leading-relaxed text-mist-500">
-            Google Maps hospital search near your location. Your location was sent to
-            Google for this map only and is not saved by this app.
+            {location
+              ? 'Google Maps hospital search near your location. Your location was sent to Google for this map only and is not saved by this app.'
+              : 'Google Maps hospital search. Allow location access above for hospitals ranked by distance from you.'}
           </p>
         </Card>
       )}
