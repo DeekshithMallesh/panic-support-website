@@ -50,6 +50,7 @@ function setAuthState(state: Partial<ReturnType<typeof useAuth>> = {}) {
     signIn: async () => {},
     signInWithGithub: async () => {},
     signInWithGithubRedirect: async () => {},
+    signInWithGoogle: async () => {},
     sendVerificationEmail: async () => {},
     reloadUser: async () => {},
     logOut: async () => {},
@@ -102,6 +103,8 @@ describe("App", () => {
         uid: "test-user",
         displayName: "Test User",
         email: "test@example.com",
+        emailVerified: true,
+        providerData: [{ providerId: "password" }],
       } as User,
       loading: false,
     });

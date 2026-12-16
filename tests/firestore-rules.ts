@@ -82,6 +82,17 @@ function dbOf(ctx: { firestore: () => unknown }): Firestore {
   return ctx.firestore() as Firestore;
 }
 
+/** Verified email/password user context (rules require verification). */
+function verifiedDb(uid: string): Firestore {
+  return dbOf(
+    testEnv.authenticatedContext(uid, {
+      email: `${uid}@example.com`,
+      email_verified: true,
+      firebase: { sign_in_provider: 'password' },
+    }),
+  );
+}
+
 beforeAll(async () => {
   testEnv = await initializeTestEnvironment({
     projectId: 'demo-panic-support',
@@ -103,7 +114,7 @@ beforeEach(async () => {
 
 describe('users/{uid}/{collection}/{document}', () => {
   it('owner can create, read, update, list and delete in every known collection', async () => {
-    const db = dbOf(testEnv.authenticatedContext(ALICE));
+    const db = verifiedDb(ALICE);
     for (const col of KNOWN_COLLECTIONS) {
       const ref = userDoc(db, ALICE, col, validDocId(col));
       await assertSucceeds(setDoc(ref, validDoc(col)));
@@ -115,7 +126,7 @@ describe('users/{uid}/{collection}/{document}', () => {
   });
 
   it('signed-out users cannot read or write private data', async () => {
-    const aliceDb = dbOf(testEnv.authenticatedContext(ALICE));
+    const aliceDb = verifiedDb(ALICE);
     const ref = userDoc(aliceDb, ALICE, 'episodes', 'doc1');
     await assertSucceeds(setDoc(ref, validDoc('episodes')));
 
@@ -128,12 +139,12 @@ describe('users/{uid}/{collection}/{document}', () => {
   });
 
   it("another signed-in user cannot read, write or delete someone else's data", async () => {
-    const aliceDb = dbOf(testEnv.authenticatedContext(ALICE));
+    const aliceDb = verifiedDb(ALICE);
     await assertSucceeds(
       setDoc(userDoc(aliceDb, ALICE, 'thoughtRecords', 'doc1'), validDoc('thoughtRecords')),
     );
 
-    const bobDb = dbOf(testEnv.authenticatedContext(BOB));
+    const bobDb = verifiedDb(BOB);
     await assertFails(getDoc(userDoc(bobDb, ALICE, 'thoughtRecords', 'doc1')));
     await assertFails(
       getDocs(collection(bobDb, 'users', ALICE, 'thoughtRecords')),
@@ -147,18 +158,48 @@ describe('users/{uid}/{collection}/{document}', () => {
     await assertFails(deleteDoc(userDoc(bobDb, ALICE, 'thoughtRecords', 'doc1')));
   });
 
-  it('anonymous-auth users only reach their own tree (current rule behaviour)', async () => {
+  it('anonymous-auth and unverified email users cannot reach synced data', async () => {
     const anonDb = dbOf(
       testEnv.authenticatedContext(ALICE, { provider_id: 'anonymous' }),
     );
-    await assertSucceeds(
+    await assertFails(
       setDoc(userDoc(anonDb, ALICE, 'moodLogs', 'doc1'), validDoc('moodLogs')),
     );
-    await assertFails(getDoc(userDoc(anonDb, BOB, 'moodLogs', 'doc1')));
+
+    const unverifiedDb = dbOf(
+      testEnv.authenticatedContext(ALICE, {
+        email: 'alice@example.com',
+        email_verified: false,
+        firebase: { sign_in_provider: 'password' },
+      }),
+    );
+    await assertFails(
+      setDoc(
+        userDoc(unverifiedDb, ALICE, 'moodLogs', 'doc1'),
+        validDoc('moodLogs'),
+      ),
+    );
+    await assertFails(getDoc(userDoc(unverifiedDb, ALICE, 'moodLogs', 'doc1')));
+  });
+
+  it('github sign-in users can reach their own tree without verified email', async () => {
+    const githubDb = dbOf(
+      testEnv.authenticatedContext(ALICE, {
+        email_verified: false,
+        firebase: {
+          sign_in_provider: 'github.com',
+          identities: { 'github.com': ['12345'] },
+        },
+      }),
+    );
+    await assertSucceeds(
+      setDoc(userDoc(githubDb, ALICE, 'moodLogs', 'doc1'), validDoc('moodLogs')),
+    );
+    await assertSucceeds(getDoc(userDoc(githubDb, ALICE, 'moodLogs', 'doc1')));
   });
 
   it('unknown collections and unknown paths are denied even for the owner', async () => {
-    const db = dbOf(testEnv.authenticatedContext(ALICE));
+    const db = verifiedDb(ALICE);
     await assertFails(
       setDoc(userDoc(db, ALICE, 'notACollection', 'doc1'), { text: 'x' }),
     );
@@ -173,7 +214,7 @@ describe('users/{uid}/{collection}/{document}', () => {
   });
 
   it('oversized documents and too many fields are denied', async () => {
-    const db = dbOf(testEnv.authenticatedContext(ALICE));
+    const db = verifiedDb(ALICE);
     await assertFails(
       setDoc(userDoc(db, ALICE, 'episodes', 'big'), {
         text: 'x'.repeat(300_000),
@@ -201,7 +242,7 @@ describe('users/{uid}/{collection}/{document}', () => {
   });
 
   it('invalid createdAt shapes are denied', async () => {
-    const db = dbOf(testEnv.authenticatedContext(ALICE));
+    const db = verifiedDb(ALICE);
     await assertFails(
       setDoc(userDoc(db, ALICE, 'episodes', 'a'), { createdAt: 'yesterday' }),
     );
@@ -214,7 +255,7 @@ describe('users/{uid}/{collection}/{document}', () => {
   });
 
   it('fixed-shape documents (safety plan, coping card) are validated', async () => {
-    const db = dbOf(testEnv.authenticatedContext(ALICE));
+    const db = verifiedDb(ALICE);
     // Wrong document id, extra field, oversized title, missing field.
     await assertFails(
       setDoc(userDoc(db, ALICE, 'plans', 'other-plan'), validDoc('plans')),
@@ -241,7 +282,7 @@ describe('users/{uid}/{collection}/{document}', () => {
   });
 
   it('settings documents are validated (openrouter, trustedContacts)', async () => {
-    const db = dbOf(testEnv.authenticatedContext(ALICE));
+    const db = verifiedDb(ALICE);
     await assertSucceeds(
       setDoc(userDoc(db, ALICE, 'settings', 'openrouter'), {
         key: 'test-key',
@@ -292,11 +333,11 @@ function adminSummary(uid: string): Record<string, unknown> {
 
 describe('adminUsers/{uid}', () => {
   it('owner can write a valid summary; others cannot read it', async () => {
-    const aliceDb = dbOf(testEnv.authenticatedContext(ALICE));
+    const aliceDb = verifiedDb(ALICE);
     await assertSucceeds(setDoc(doc(aliceDb, 'adminUsers', ALICE), adminSummary(ALICE)));
     await assertSucceeds(getDoc(doc(aliceDb, 'adminUsers', ALICE)));
 
-    const bobDb = dbOf(testEnv.authenticatedContext(BOB));
+    const bobDb = verifiedDb(BOB);
     await assertFails(getDoc(doc(bobDb, 'adminUsers', ALICE)));
     await assertFails(setDoc(doc(bobDb, 'adminUsers', ALICE), adminSummary(ALICE)));
 
@@ -305,7 +346,7 @@ describe('adminUsers/{uid}', () => {
   });
 
   it('invalid summaries are denied (uid mismatch, bad stats, extra field)', async () => {
-    const aliceDb = dbOf(testEnv.authenticatedContext(ALICE));
+    const aliceDb = verifiedDb(ALICE);
     await assertFails(
       setDoc(doc(aliceDb, 'adminUsers', ALICE), adminSummary(BOB)),
     );
@@ -321,7 +362,7 @@ describe('adminUsers/{uid}', () => {
   });
 
   it('verified-email admin can read summaries; unverified cannot', async () => {
-    const aliceDb = dbOf(testEnv.authenticatedContext(ALICE));
+    const aliceDb = verifiedDb(ALICE);
     await assertSucceeds(setDoc(doc(aliceDb, 'adminUsers', ALICE), adminSummary(ALICE)));
 
     const adminDb = dbOf(
@@ -358,18 +399,18 @@ function siteContent(uid: string): Record<string, unknown> {
 }
 
 describe('siteContent/{id}', () => {
-  it('signed-in users can read; signed-out cannot', async () => {
+  it('verified signed-in users can read; signed-out cannot', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(dbOf(ctx), 'siteContent', 'note1'), siteContent('seed'));
     });
-    const aliceDb = dbOf(testEnv.authenticatedContext(ALICE));
+    const aliceDb = verifiedDb(ALICE);
     await assertSucceeds(getDoc(doc(aliceDb, 'siteContent', 'note1')));
     const anonDb = dbOf(testEnv.unauthenticatedContext());
     await assertFails(getDoc(doc(anonDb, 'siteContent', 'note1')));
   });
 
   it('non-admins cannot write site content, even with a valid shape', async () => {
-    const aliceDb = dbOf(testEnv.authenticatedContext(ALICE));
+    const aliceDb = verifiedDb(ALICE);
     await assertFails(
       setDoc(doc(aliceDb, 'siteContent', 'note1'), siteContent(ALICE)),
     );

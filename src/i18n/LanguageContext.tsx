@@ -76,10 +76,21 @@ const en = {
   'auth.backToSignIn': 'Back to sign in',
   'auth.guestHelp':
     'I need help now — open a calm space without an account',
+  'auth.google': 'Continue with Google',
   'auth.reload': 'Reload app',
   'auth.nameRequired': 'Please enter your name to create your account.',
   'auth.resetSent': 'Password reset email sent. Check your inbox.',
   'auth.somethingWrong': 'Something went wrong.',
+  'auth.verifyTitle': 'Verify your email',
+  'auth.verifyBody':
+    'We sent a verification link to your email. Open it, then come back here. This keeps fake and bot accounts out of your space. Link sent to:',
+  'auth.verifyCheck': 'I verified — continue',
+  'auth.verifyResend': 'Resend verification email',
+  'auth.verifySent': 'Verification email sent. Check your inbox and spam folder.',
+  'auth.verifyNotYet':
+    'Not verified yet. Open the link in your email, then tap continue again.',
+  'auth.verifySignOut': 'Use a different account',
+  'auth.verifyDelete': 'Delete this account instead',
 
   'dash.goodMorning': 'Good morning',
   'dash.goodAfternoon': 'Good afternoon',
@@ -256,10 +267,21 @@ const bn: Partial<Record<StringKey, string>> = {
   'auth.backToSignIn': 'সাইন ইনে ফিরে যান',
   'auth.guestHelp':
     'আমার এখনই সাহায্য দরকার — অ্যাকাউন্ট ছাড়াই শান্ত জায়গা খুলুন',
+  'auth.google': 'Google দিয়ে চালিয়ে যান',
   'auth.reload': 'অ্যাপ আবার লোড করুন',
   'auth.nameRequired': 'অ্যাকাউন্ট তৈরি করতে আপনার নাম লিখুন।',
   'auth.resetSent': 'পাসওয়ার্ড রিসেট ইমেইল পাঠানো হয়েছে। আপনার ইনবক্স দেখুন।',
   'auth.somethingWrong': 'কিছু একটা ভুল হয়েছে।',
+  'auth.verifyTitle': 'আপনার ইমেইল যাচাই করুন',
+  'auth.verifyBody':
+    'আমরা আপনার ইমেইলে একটি যাচাই লিংক পাঠিয়েছি। লিংকটি খুলে এখানে ফিরে আসুন। এতে ভুয়া ও বট অ্যাকাউন্ট আপনার জায়গায় ঢুকতে পারে না। লিংক পাঠানো হয়েছে:',
+  'auth.verifyCheck': 'যাচাই করেছি — এগিয়ে যান',
+  'auth.verifyResend': 'যাচাই ইমেইল আবার পাঠান',
+  'auth.verifySent': 'যাচাই ইমেইল পাঠানো হয়েছে। ইনবক্স ও স্প্যাম ফোল্ডার দেখুন।',
+  'auth.verifyNotYet':
+    'এখনো যাচাই হয়নি। ইমেইলের লিংকটি খুলে আবার এগিয়ে যান চাপুন।',
+  'auth.verifySignOut': 'অন্য অ্যাকাউন্ট ব্যবহার করুন',
+  'auth.verifyDelete': 'বরং এই অ্যাকাউন্ট মুছে ফেলুন',
 
   'dash.goodMorning': 'শুভ সকাল',
   'dash.goodAfternoon': 'শুভ অপরাহ্ণ',

@@ -16,7 +16,7 @@ export default function AuthScreen({
   /** Opens guest Panic Mode — calming tools without an account. */
   onGuestHelp?: () => void;
 }) {
-  const { signIn, signUp, resetPassword } = useAuth();
+  const { signIn, signUp, resetPassword, signInWithGoogle } = useAuth();
   const { t } = useLanguage();
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
@@ -49,6 +49,19 @@ export default function AuthScreen({
         await resetPassword(email.trim());
         setInfo(t('auth.resetSent'));
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('auth.somethingWrong'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const google = async () => {
+    setError('');
+    setInfo('');
+    setBusy(true);
+    try {
+      await signInWithGoogle();
     } catch (err) {
       setError(err instanceof Error ? err.message : t('auth.somethingWrong'));
     } finally {
@@ -164,6 +177,17 @@ export default function AuthScreen({
                     : t('auth.sendReset')}
             </PrimaryButton>
           </form>
+
+          {mode !== 'reset' && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={google}
+              className="mt-3 w-full rounded-2xl border border-mist-500/30 bg-mist-500/10 px-4 py-3 text-sm font-medium text-mist-50 transition hover:bg-mist-500/20 disabled:opacity-50"
+            >
+              {busy ? t('auth.pleaseWait') : t('auth.google')}
+            </button>
+          )}
 
           <div className="mt-5 text-center text-sm space-y-2">
             {mode === 'signin' && (

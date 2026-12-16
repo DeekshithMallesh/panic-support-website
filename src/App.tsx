@@ -6,6 +6,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AuthScreen from './components/AuthScreen';
+import VerifyEmailScreen from './components/VerifyEmailScreen';
+import { needsEmailVerification } from './lib/emailVerification';
 import TabBar from './components/TabBar';
 import { AppearanceProvider } from './context/AppearanceContext';
 import { IslamicComfortProvider } from './context/IslamicComfortContext';
@@ -92,7 +94,7 @@ function Shell() {
   }, []);
 
   useEffect(() => {
-    if (user && !adminRoute) {
+    if (user && !adminRoute && !needsEmailVerification(user)) {
       // Firestore-backed directory sync is not needed for the first
       // (sign-in/guest) screen; load it only after sign-in (#123).
       void import('./lib/adminSync')
@@ -161,6 +163,26 @@ function Shell() {
           startupError={authError}
           onGuestHelp={() => setGuestPanicOpen(true)}
         />
+        {guestPanicOpen && (
+          <Suspense
+            fallback={
+              <div className="fixed inset-0 z-50 bg-night-950/95">
+                <LoadingFallback />
+              </div>
+            }
+          >
+            <PanicMode guest onClose={() => setGuestPanicOpen(false)} />
+          </Suspense>
+        )}
+      </>
+    );
+  }
+
+  if (needsEmailVerification(user)) {
+    return (
+      <>
+        <OfflineNotice />
+        <VerifyEmailScreen onGuestHelp={() => setGuestPanicOpen(true)} />
         {guestPanicOpen && (
           <Suspense
             fallback={

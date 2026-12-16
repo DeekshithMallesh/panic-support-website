@@ -86,6 +86,42 @@ Then open the local URL shown in the terminal, typically:
 ```text
 http://localhost:5173
 ```
+## Linting
+
+The project uses [ESLint](https://eslint.org/) 10 with the flat config in `eslint.config.js` (TypeScript + React rules). Run it with:
+
+```bash
+npm run lint
+```
+
+Run `npm run lint`, `npm test`, and `npm run build` before opening a pull request.
+
+**Versions** (as pinned in `package-lock.json`):
+
+| Package | Version | Purpose |
+| --- | --- | --- |
+| `eslint` | 10.17.0 | Linter |
+| `@eslint/js` | 10.0.1 | Core recommended rules |
+| `typescript-eslint` | 8.76.0 | TypeScript parser and recommended rules |
+| `eslint-plugin-react-hooks` | 7.1.1 | Rules of Hooks and exhaustive-deps |
+| `eslint-plugin-react-refresh` | 0.5.8 | Vite Fast Refresh safety checks |
+| `globals` | 17.15.0 | Browser global variables |
+
+**Compatibility**
+
+- **Node.js:** ESLint 10 requires Node.js 20.19+, 22.13+, or 24+.
+- **TypeScript:** `typescript-eslint` 8.76.0 supports TypeScript `>=4.8.4 <6.1.0`.
+- **Config format:** flat config only (`eslint.config.js`, loaded as ESM because `package.json` has `"type": "module"`). The legacy `.eslintrc` format is not used.
+- **Rule sets:** ESLint recommended, `typescript-eslint` recommended (not type-aware, so linting does not depend on `tsconfig` settings), React Hooks recommended, and React Refresh (Vite preset).
+- **Files checked:** `.ts` and `.tsx` files; `dist/` is ignored.
+- **Plugin support:** `eslint-plugin-react-refresh` 0.5.8 requires ESLint 9 or 10, and `typescript-eslint` 8.76.0 supports ESLint 8.57 through 10. Check these ranges before upgrading ESLint.
+
+**Intentional rule exceptions** (all documented in `eslint.config.js`)
+
+- The React Compiler-era rules `react-hooks/set-state-in-effect`, `react-hooks/purity`, `react-hooks/refs`, and `react-hooks/immutability` are turned off. They flag existing patterns in ~21 places, and fixing them requires component refactors, which is tracked as follow-up work.
+- `react-refresh/only-export-components` is turned off only for files that export hooks or helpers next to components (`src/context/`, `ui.tsx`, `MotivationalNotes.tsx`, `PracticeStudio.tsx`). This only affects dev-time Fast Refresh.
+- `@typescript-eslint/no-unused-vars` ignores rest siblings, so `const { a: _omit, ...rest } = obj` is allowed.
+- One inline `eslint-disable-next-line preserve-caught-error` in `src/context/AuthContext.tsx`, because the user-facing message intentionally replaces the raw Firebase error.
 
 ## Running tests
 
@@ -136,11 +172,19 @@ Test files live next to the code they cover and are named `*.test.ts` or `*.test
 ## Firebase setup
 
 1. Create a Firebase project in the Firebase Console.
-2. Enable Authentication → Email/Password.
+2. Enable the sign-in providers you use under Authentication → Sign-in method: Email/Password, Google, and GitHub.
 3. Create a Firestore database.
-4. Publish the rules from `firestore.rules`.
+4. Publish the rules from `firestore.rules` (Firestore Database → Rules → Publish, or `firebase deploy --only firestore:rules`). Hosting deploys do not publish rules, so repeat this after every `firestore.rules` change.
 5. Add your production domain under Authentication → Settings → Authorized domains.
 6. Configure environment variables if you are not using the bundled project defaults.
+
+### Authentication and email verification
+
+- Email/password registration automatically sends a Firebase verification link. Until the email is verified, the account cannot enter the synced app; the verification screen offers a resend button with a 60-second cooldown. Guest Panic Mode stays open without an account, so nobody in distress is locked out of the calming tools.
+- Google and GitHub sign-in are not gated by email verification, since those providers already verify the identity.
+- `firestore.rules` enforces the same rule server-side: synced data requires a verified email or the GitHub provider, so bypassing the UI gains a fake/bot account nothing.
+- Firebase Auth has built-in rate limits (repeated attempts return `auth/too-many-requests`). For stronger bot protection, optionally register the web app in Firebase Console → App Check with reCAPTCHA and enforce it for Authentication/Firestore once traffic looks clean.
+- Scaling: Auth and Firestore scale automatically. On the free Spark plan, watch the daily quotas; if usage grows past them, move to the Blaze pay-as-you-go plan and set budget alerts in Google Cloud Billing first so costs never surprise you.
 
 ### Important security note
 

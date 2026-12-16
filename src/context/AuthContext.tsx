@@ -5,6 +5,7 @@
 import {
   EmailAuthProvider,
   GithubAuthProvider,
+  GoogleAuthProvider,
   deleteUser,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
@@ -36,6 +37,7 @@ interface AuthContextValue {
   signUp: (email: string, password: string, nickname: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signInWithGithub: () => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   signInWithGithubRedirect: () => Promise<void>;
   sendVerificationEmail: () => Promise<void>;
   reloadUser: () => Promise<void>;
@@ -72,15 +74,15 @@ export function friendlyAuthError(code: string): string {
       return 'Your browser blocked the sign-in popup window. Please allow popups for this site and try again.';
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
-      return 'GitHub sign-in was closed before finishing. Click again to try once more.';
+      return 'Sign-in was closed before finishing. Click again to try once more.';
     case 'auth/account-exists-with-different-credential':
-      return 'An account with this email already exists using Email/Password sign-in. Enable multiple providers per email or link GitHub in Firebase Authentication.';
+      return 'An account with this email already exists with a different sign-in method. Try signing in the way you first created it.';
     case 'auth/unauthorized-domain':
       return 'This domain is not authorized for OAuth popups in Firebase Console → Authentication → Settings → Authorized domains.';
     case 'auth/internal-error':
-      return 'GitHub sign-in failed inside Firebase Authentication (auth/internal-error). Check GitHub Client ID/Secret and callback URL in Firebase Console, or try "Use GitHub redirect instead".';
+      return 'Sign-in failed inside Firebase Authentication (auth/internal-error). Check the provider settings in Firebase Console and try again.';
     case 'auth/web-storage-unsupported':
-      return 'Browser storage/cookies are restricted for popup sign-in. Try "Use GitHub redirect instead" or allow cookies for Firebase Auth.';
+      return 'Browser storage/cookies are restricted for popup sign-in. Allow cookies for Firebase Auth and try again.';
     case 'auth/credential-already-in-use':
     case 'auth/user-cancelled':
     case 'auth/missing-or-invalid-nonce':
@@ -161,6 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         typeof e === 'object' && e !== null && 'code' in e
           ? String((e as { code: unknown }).code)
           : '';
+      // eslint-disable-next-line preserve-caught-error -- user-facing message intentionally replaces the raw Firebase error
       throw new Error(friendlyAuthError(code));
     }
   };
@@ -172,6 +175,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signUp: (email, password, nickname) =>
       wrap(async () => {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        // Verify the email before the account can enter the app, so fake
+        // or bot registrations cannot use synced data. Send this first
+        // and independently, so a profile-update failure cannot skip it.
+        // Best effort: the verification screen can resend if it fails.
+        try {
+          await sendEmailVerification(userCredential.user, {
+            url: window.location.origin,
+          });
+        } catch {
+          /* resend is available on the verification screen */
+        }
         await updateProfile(userCredential.user, { displayName: nickname.trim() });
         setUser(auth.currentUser);
         setProfileVersion((version) => version + 1);
@@ -189,6 +203,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProfileVersion((version) => version + 1);
         return result;
       }),
+    signInWithGoogle: () =>
+      wrap(async () => {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        const result = await signInWithPopup(auth, provider);
+        setUser(result.user);
+        setProfileVersion((version) => version + 1);
+        return result;
+      }),
     signInWithGithubRedirect: () =>
       wrap(async () => {
         const provider = new GithubAuthProvider();
@@ -199,7 +222,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sendVerificationEmail: () =>
       wrap(async () => {
         if (auth.currentUser) {
-          await sendEmailVerification(auth.currentUser);
+          await sendEmailVerification(auth.currentUser, {
+            url: window.location.origin,
+          });
         }
       }),
     reloadUser: () =>
@@ -237,8 +262,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const current = auth.currentUser;
         if (!current) throw new Error('You are not signed in.');
         // Re-authenticate first: Firebase requires a recent login to delete.
-        const providers = current.providerData.map((p) => p.providerId);
-        if (providers.includes('password')) {
+        // Exact provider-id set (not substring matching).
+        const providers = new Set(current.providerData.map((p) => p.providerId));
+        if (providers.has('password')) {
           if (!current.email || !password) {
             throw new Error('Enter your password to confirm account deletion.');
           }
@@ -246,8 +272,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             current,
             EmailAuthProvider.credential(current.email, password),
           );
-        } else if (providers.includes('github.com')) {
+        } else if (providers.has('github.com')) {
           await reauthenticateWithPopup(current, new GithubAuthProvider());
+        } else if (providers.has('google.com')) {
+          await reauthenticateWithPopup(current, new GoogleAuthProvider());
         }
         await deleteUser(current);
         setUser(null);

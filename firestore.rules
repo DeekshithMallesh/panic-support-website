@@ -29,6 +29,17 @@ service cloud.firestore {
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
+    // Email/password accounts must verify their email before touching
+    // synced data, so fake/bot registrations get nothing. GitHub
+    // sign-in is already a verified identity provider.
+    function isVerifiedUser() {
+      return isAuthenticated()
+        && (('email_verified' in request.auth.token
+            && request.auth.token.email_verified == true)
+          || ('firebase' in request.auth.token
+            && 'sign_in_provider' in request.auth.token.firebase
+            && request.auth.token.firebase.sign_in_provider in ['github.com', 'google.com']));
+    }
     function isGithubOwner() {
       return isAuthenticated()
         && 'firebase' in request.auth.token
@@ -186,8 +197,9 @@ service cloud.firestore {
     }
 
     match /users/{userId}/{collection}/{document} {
-      allow read, delete: if isOwner(userId) && isKnownCollection(collection);
-      allow create, update: if isOwner(userId)
+      allow read, delete: if isOwner(userId) && isVerifiedUser()
+        && isKnownCollection(collection);
+      allow create, update: if isOwner(userId) && isVerifiedUser()
         && isKnownCollection(collection)
         && request.resource.data.keys().size() <= 40
         && validLongText(request.resource.data)
@@ -198,18 +210,18 @@ service cloud.firestore {
     }
 
     match /adminUsers/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId)
+      allow read: if (isOwner(userId) && isVerifiedUser()) || isAdmin();
+      allow create: if isOwner(userId) && isVerifiedUser()
         && isValidAdminUserSummary(request.resource.data, userId);
-      allow update: if isOwner(userId)
+      allow update: if isOwner(userId) && isVerifiedUser()
         && isValidAdminUserSummary(request.resource.data, userId)
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if isOwner(userId) || isAdmin();
+      allow delete: if (isOwner(userId) && isVerifiedUser()) || isAdmin();
     }
 
     match /siteContent/{contentId} {
-      allow read: if isAuthenticated();
+      allow read: if isVerifiedUser();
       allow create: if isAdmin() && isValidSiteContent(request.resource.data);
       allow update: if isAdmin()
         && isValidSiteContent(request.resource.data)
