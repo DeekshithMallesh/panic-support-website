@@ -27,6 +27,7 @@ import {
   markUnlocked,
 } from './lib/pinLock';
 import { isAdminLocation } from './lib/admin';
+import { isAboutLocation } from './lib/aboutRoute';
 
 // Heavier screens (including the signed-in Dashboard, which pulls in
 // Firestore) are split into their own chunks and only downloaded when
@@ -44,6 +45,7 @@ const EmergencyMap = lazy(() =>
   import('./components/EmergencyMap').then((m) => ({ default: m.EmergencyMap })),
 );
 const AdminConsole = lazy(() => import('./components/AdminConsole'));
+const AboutPage = lazy(() => import('./components/AboutPage'));
 
 function LoadingFallback() {
   return (
@@ -71,6 +73,7 @@ function Shell() {
   const [guestPanicOpen, setGuestPanicOpen] = useState(false);
   const [showEmergencyAlert, setShowEmergencyAlert] = useState(false);
   const [adminRoute, setAdminRoute] = useState(() => isAdminLocation());
+  const [aboutRoute, setAboutRoute] = useState(() => isAboutLocation());
   // Optional device PIN lock (#80): locked on fresh load until unlocked
   // for this tab session. Guest calm tools stay reachable while locked.
   const [pinLocked, setPinLocked] = useState(
@@ -84,7 +87,7 @@ function Shell() {
   }, []);
 
   useEffect(() => {
-    const syncRoute = () => setAdminRoute(isAdminLocation());
+    const syncRoute = () => { setAdminRoute(isAdminLocation()); setAboutRoute(isAboutLocation()); };
     window.addEventListener('popstate', syncRoute);
     window.addEventListener('hashchange', syncRoute);
     return () => {
@@ -133,6 +136,23 @@ function Shell() {
 
   if (loading) {
     return <LoadingFallback />;
+  }
+
+  if (aboutRoute) {
+    return (
+      <>
+        <OfflineNotice />
+        <Suspense fallback={<LoadingFallback />}>
+          <AboutPage
+            onExit={() => {
+              window.history.pushState({}, '', '/');
+              setAboutRoute(false);
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        </Suspense>
+      </>
+    );
   }
 
   if (adminRoute) {

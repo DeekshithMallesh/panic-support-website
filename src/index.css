@@ -405,3 +405,17 @@ button, a, input, textarea, select, summary, [tabindex] {
 @media (max-width: 380px) {
   .tabbar-pad { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
 }
+
+/* About page scroll reveal (lightweight; reduced-motion handled above) */
+.about-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.7s ease-out, transform 0.7s ease-out;
+}
+.about-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-reveal { opacity: 1; transform: none; }
+}

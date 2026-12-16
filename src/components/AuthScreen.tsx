@@ -227,6 +227,15 @@ export default function AuthScreen({
           </button>
         )}
 
+        <footer className="mt-6 text-center">
+          <a
+            href="/about"
+            className="text-glow-300 text-sm font-medium underline-offset-4 hover:underline"
+          >
+            {t('about.link')}
+          </a>
+        </footer>
+
         <SafetyNote />
       </div>
     </div>

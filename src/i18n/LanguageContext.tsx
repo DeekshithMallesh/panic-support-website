@@ -81,6 +81,7 @@ const en = {
   'auth.nameRequired': 'Please enter your name to create your account.',
   'auth.resetSent': 'Password reset email sent. Check your inbox.',
   'auth.somethingWrong': 'Something went wrong.',
+  'about.link': 'About this app — our story',
   'auth.verifyTitle': 'Verify your email',
   'auth.verifyBody':
     'We sent a verification link to your email. Open it, then come back here. This keeps fake and bot accounts out of your space. Link sent to:',
@@ -272,6 +273,7 @@ const bn: Partial<Record<StringKey, string>> = {
   'auth.nameRequired': 'অ্যাকাউন্ট তৈরি করতে আপনার নাম লিখুন।',
   'auth.resetSent': 'পাসওয়ার্ড রিসেট ইমেইল পাঠানো হয়েছে। আপনার ইনবক্স দেখুন।',
   'auth.somethingWrong': 'কিছু একটা ভুল হয়েছে।',
+  'about.link': 'এই অ্যাপ সম্পর্কে — আমাদের গল্প',
   'auth.verifyTitle': 'আপনার ইমেইল যাচাই করুন',
   'auth.verifyBody':
     'আমরা আপনার ইমেইলে একটি যাচাই লিংক পাঠিয়েছি। লিংকটি খুলে এখানে ফিরে আসুন। এতে ভুয়া ও বট অ্যাকাউন্ট আপনার জায়গায় ঢুকতে পারে না। লিংক পাঠানো হয়েছে:',
