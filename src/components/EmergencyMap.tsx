@@ -225,6 +225,7 @@ export function EmergencyMap() {
   const [notice, setNotice] = useState('');
   const [radiusKm, setRadiusKm] = useState(SEARCH_RADII_METRES[0] / 1000);
   const [manualPlace, setManualPlace] = useState('');
+  const [tilesFailed, setTilesFailed] = useState(false);
   const requestIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   // Last successful results for this session only (in memory, never
@@ -255,6 +256,7 @@ export function EmergencyMap() {
 
     setError('');
     setNotice('');
+    setTilesFailed(false);
     // Keep any previous results on screen while refreshing; they are only
     // replaced by a successful new search.
     const restorePrevious = (message: string) => {
@@ -276,15 +278,8 @@ export function EmergencyMap() {
       return;
     }
 
-    setStatus('locating');
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
+    const searchFromLocation = (current: Location) => {
         if (!isCurrent()) return;
-        const current: Location = {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          accuracy: position.coords.accuracy,
-        };
         setLocation(current);
         setStatus('searching');
 
@@ -353,6 +348,44 @@ export function EmergencyMap() {
             );
           }
         })();
+    };
+
+    setStatus('locating');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        if (!isCurrent()) return;
+        const firstFix: Location = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+        };
+        const firstAccuracy = firstFix.accuracy;
+        if (!firstAccuracy || firstAccuracy <= 2000) {
+          searchFromLocation(firstFix);
+          return;
+        }
+        // Laptops often return a very approximate Wi-Fi/IP fix first. Give
+        // the browser one high-accuracy attempt, then use whichever fix is
+        // more accurate; a retry failure keeps the original fix.
+        navigator.geolocation.getCurrentPosition(
+          (retryPosition) => {
+            if (!isCurrent()) return;
+            const retryFix: Location = {
+              latitude: retryPosition.coords.latitude,
+              longitude: retryPosition.coords.longitude,
+              accuracy: retryPosition.coords.accuracy,
+            };
+            searchFromLocation(
+              retryFix.accuracy && retryFix.accuracy < firstAccuracy
+                ? retryFix
+                : firstFix,
+            );
+          },
+          () => {
+            if (isCurrent()) searchFromLocation(firstFix);
+          },
+          { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
+        );
       },
       (locationError) => {
         if (!isCurrent()) return;
@@ -385,6 +418,7 @@ export function EmergencyMap() {
     if (!text) return;
     setError('');
     setNotice('');
+    setTilesFailed(false);
     setStatus('searching');
     try {
       let current: Location | null = null;
@@ -445,12 +479,18 @@ export function EmergencyMap() {
   // user gets a working map instead of only an error message. Google
   // resolves "near me" from the browser/network itself.
   const googleMapsEmbedUrl = location
-    ? `https://maps.google.com/maps?q=${encodeURIComponent(
+    ? `https://www.google.com/maps?q=${encodeURIComponent(
         `hospital near ${location.latitude},${location.longitude}`,
       )}&output=embed`
-    : 'https://maps.google.com/maps?q=hospital+near+me&output=embed';
+    : 'https://www.google.com/maps?q=hospital+near+me&output=embed';
   const showGoogleMapsEmbed =
-    status === 'error' || (status === 'done' && hospitals.length === 0);
+    status === 'error' ||
+    (status === 'done' && (hospitals.length === 0 || tilesFailed));
+  const showManualPlaceForm =
+    status === 'idle' ||
+    status === 'error' ||
+    (status === 'done' &&
+      (hospitals.length === 0 || (location?.accuracy ?? 0) > 2000));
 
   // Fit the map to the user plus every listed hospital. A fixed zoom 14
   // only covers a few kilometres, so most markers used to fall off the map.
@@ -572,9 +612,11 @@ export function EmergencyMap() {
         </Card>
       )}
 
-      {(status === 'idle' || status === 'error') && (
+      {showManualPlaceForm && (
         <Card className="mb-4">
-          <h3 className="mb-1 font-display text-lg text-mist-50">No location access? Type a place</h3>
+          <h3 className="mb-1 font-display text-lg text-mist-50">
+            {status === 'done' ? 'Location looks off? Type a place' : 'No location access? Type a place'}
+          </h3>
           <p className="mb-3 text-sm leading-relaxed text-mist-500">
             Enter a town or city name, or paste coordinates like 23.8103, 90.4125.
             The typed location is used only for this lookup and is not saved.
@@ -602,7 +644,8 @@ export function EmergencyMap() {
             title="Google Maps search for hospitals near you"
             src={googleMapsEmbedUrl}
             className="block h-96 w-full rounded-2xl border-0"
-            loading="lazy"
+            loading="eager"
+            referrerPolicy="strict-origin-when-cross-origin"
           />
           <p className="px-2 pt-3 text-xs leading-relaxed text-mist-500">
             {location
@@ -612,27 +655,35 @@ export function EmergencyMap() {
         </Card>
       )}
 
-      {location && mapView && status !== 'idle' && status !== 'error' && !(status === 'done' && hospitals.length === 0) && (
+      {location && mapView && !tilesFailed && status !== 'idle' && status !== 'error' && !(status === 'done' && hospitals.length === 0) && (
         <Card className="mb-4 overflow-hidden !p-2">
-          <div className="relative">
-          <svg
-            viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
-            className="block w-full rounded-2xl bg-night-900"
+          <div
+            className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl bg-night-900"
             role="img"
             aria-label={`Map showing your location and ${hospitals.length} nearby hospitals`}
           >
-            <title>Your location and nearby hospitals</title>
+            {/* HTML tile images, not SVG <image>: SVG tiles rendered blank
+                on some desktop browsers, and OSM's tile policy needs a
+                Referer, which the site-wide no-referrer header suppressed.
+                strict-origin-when-cross-origin sends only the origin. */}
             {mapView.tiles.map((tile) => (
-              <image
+              <img
                 key={tile.key}
-                href={tile.url}
-                x={tile.x}
-                y={tile.y}
-                width={TILE_SIZE}
-                height={TILE_SIZE}
+                src={tile.url}
+                alt=""
+                draggable={false}
+                loading="eager"
+                referrerPolicy="strict-origin-when-cross-origin"
+                onError={() => setTilesFailed(true)}
+                className="absolute max-w-none select-none"
+                style={{
+                  left: `${(tile.x / MAP_WIDTH) * 100}%`,
+                  top: `${(tile.y / MAP_HEIGHT) * 100}%`,
+                  width: `${(TILE_SIZE / MAP_WIDTH) * 100}%`,
+                  height: `${(TILE_SIZE / MAP_HEIGHT) * 100}%`,
+                }}
               />
             ))}
-          </svg>
           {/* Markers are HTML overlays, not SVG shapes: the SVG viewBox is
               768 units wide, so SVG marker text shrank to a few pixels on
               phones and the numbers were unreadable (and easily confused
