@@ -13,6 +13,71 @@
 export const PIN_STORAGE_KEY = 'psw_pin_lock';
 export const PIN_SESSION_KEY = 'psw_pin_unlocked';
 export const PIN_LOCK_EVENT = 'psw-lock-now';
+export const PIN_ATTEMPTS_KEY = 'psw_pin_attempts';
+
+/** Wrong PINs allowed before the unlock screen starts backing off. */
+export const PIN_MAX_FREE_ATTEMPTS = 5;
+/** First lockout after the free attempts; doubles each further miss. */
+export const PIN_BASE_LOCKOUT_MS = 30_000;
+export const PIN_MAX_LOCKOUT_MS = 15 * 60_000;
+
+interface PinAttempts {
+  fails: number;
+  lockedUntil: number;
+}
+
+function readAttempts(): PinAttempts {
+  try {
+    const raw = localStorage.getItem(PIN_ATTEMPTS_KEY);
+    if (!raw) return { fails: 0, lockedUntil: 0 };
+    const parsed = JSON.parse(raw) as Partial<PinAttempts>;
+    return {
+      fails: typeof parsed.fails === 'number' ? parsed.fails : 0,
+      lockedUntil:
+        typeof parsed.lockedUntil === 'number' ? parsed.lockedUntil : 0,
+    };
+  } catch {
+    return { fails: 0, lockedUntil: 0 };
+  }
+}
+
+function writeAttempts(attempts: PinAttempts): void {
+  try {
+    localStorage.setItem(PIN_ATTEMPTS_KEY, JSON.stringify(attempts));
+  } catch {
+    // Best effort only; the PIN hash itself still guards the screen.
+  }
+}
+
+/** Seconds the unlock screen must wait before another try (0 = now). */
+export function pinLockoutSeconds(now: number = Date.now()): number {
+  const { lockedUntil } = readAttempts();
+  return lockedUntil <= now
+    ? 0
+    : Math.max(1, Math.ceil((lockedUntil - now) / 1000));
+}
+
+function recordFailedAttempt(now: number = Date.now()): void {
+  const attempts = readAttempts();
+  attempts.fails += 1;
+  if (attempts.fails >= PIN_MAX_FREE_ATTEMPTS) {
+    const over = attempts.fails - PIN_MAX_FREE_ATTEMPTS;
+    const lockMs = Math.min(
+      PIN_BASE_LOCKOUT_MS * 2 ** over,
+      PIN_MAX_LOCKOUT_MS,
+    );
+    attempts.lockedUntil = now + lockMs;
+  }
+  writeAttempts(attempts);
+}
+
+function clearAttempts(): void {
+  try {
+    localStorage.removeItem(PIN_ATTEMPTS_KEY);
+  } catch {
+    // Ignore; a stale counter only adds a short wait.
+  }
+}
 
 interface StoredPin {
   v: 1;
@@ -71,22 +136,32 @@ export async function setPin(pin: string): Promise<void> {
   const hash = await hashPin(pin, salt);
   const stored: StoredPin = { v: 1, salt, hash };
   localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(stored));
+  clearAttempts();
   markUnlocked();
 }
 
 export async function verifyPin(pin: string): Promise<boolean> {
   const stored = readStoredPin();
   if (!stored || !isValidPinFormat(pin)) return false;
+  // Brute-force backoff: after 5 wrong tries, wait 30s, then 60s,
+  // 120s... up to 15 minutes. Guest calm help is never locked.
+  if (pinLockoutSeconds() > 0) return false;
   const hash = await hashPin(pin, stored.salt);
   // Constant-length comparison; both are 64-char hex digests.
   let diff = hash.length ^ stored.hash.length;
   for (let i = 0; i < Math.min(hash.length, stored.hash.length); i += 1) {
     diff |= hash.charCodeAt(i) ^ stored.hash.charCodeAt(i);
   }
-  return diff === 0;
+  if (diff === 0) {
+    clearAttempts();
+    return true;
+  }
+  recordFailedAttempt();
+  return false;
 }
 
 export function clearPin(): void {
+  clearAttempts();
   try {
     localStorage.removeItem(PIN_STORAGE_KEY);
   } catch {

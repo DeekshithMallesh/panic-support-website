@@ -16,6 +16,12 @@ import {
   type DocumentData,
 } from 'firebase/firestore';
 import { db } from './firestore';
+import {
+  CHAT_WRITE_RULE,
+  GLOBAL_WRITE_RULE,
+  WRITE_RULE,
+  checkRateLimit,
+} from './rateLimit';
 
 /**
  * Every collection used by the app (for export + delete-all).
@@ -43,12 +49,24 @@ export const USER_COLLECTIONS = [
 const userCol = (uid: string, name: string) =>
   collection(db, 'users', uid, name);
 
-/** Add a document (createdAt is stamped automatically). */
+/**
+ * Add a document (createdAt is stamped automatically).
+ *
+ * Rate limited (see lib/rateLimit): per collection 1 save / 1.5s and
+ * 20/min, 60/min across all collections, chat saves 40/min. Throws
+ * RateLimitError with a calm message callers already surface as a
+ * save error, keeping the user's entry on screen.
+ */
 export async function addItem(
   uid: string,
   col: string,
   data: object,
 ) {
+  checkRateLimit(
+    `write_${col}`,
+    col === 'chatMessages' ? CHAT_WRITE_RULE : WRITE_RULE,
+  );
+  checkRateLimit('write_global', GLOBAL_WRITE_RULE);
   return addDoc(userCol(uid, col), { ...data, createdAt: Date.now() });
 }
 
@@ -145,6 +163,7 @@ export function validateImportData(data: unknown): Record<string, Record<string,
     throw new Error('That file is not a panic-support JSON backup.');
   }
   const out: Record<string, Record<string, unknown>[]> = {};
+  let totalRows = 0;
   for (const [col, rows] of Object.entries(data as Record<string, unknown>)) {
     if (!(USER_COLLECTIONS as readonly string[]).includes(col)) {
       throw new Error(`Unknown collection "${col}" in backup file. Nothing was imported.`);
@@ -156,6 +175,11 @@ export function validateImportData(data: unknown): Record<string, Record<string,
       if (!row || typeof row !== 'object' || Array.isArray(row)) {
         throw new Error(`A row in "${col}" is malformed. Nothing was imported.`);
       }
+    }
+    totalRows += rows.length;
+    // Anti-flood cap: a real personal backup is far below this.
+    if (totalRows > 5000) {
+      throw new Error('That backup file is too large to import safely. Nothing was imported.');
     }
     out[col] = rows as Record<string, unknown>[];
   }

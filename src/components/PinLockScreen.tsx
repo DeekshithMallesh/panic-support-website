@@ -5,8 +5,8 @@
  * account password — nobody is ever locked away from help or their
  * account.
  */
-import { useState } from 'react';
-import { verifyPin } from '../lib/pinLock';
+import { useEffect, useState } from 'react';
+import { pinLockoutSeconds, verifyPin } from '../lib/pinLock';
 import { Card, Field, LogoMark, PrimaryButton, SafetyNote } from './ui';
 
 export default function PinLockScreen({
@@ -23,9 +23,24 @@ export default function PinLockScreen({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirmForgot, setConfirmForgot] = useState(false);
+  const [waitSeconds, setWaitSeconds] = useState(() => pinLockoutSeconds());
+
+  const waiting = waitSeconds > 0;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(
+      () => setWaitSeconds(pinLockoutSeconds()),
+      1000,
+    );
+    return () => window.clearInterval(timer);
+  }, [waiting]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (pinLockoutSeconds() > 0) {
+      setWaitSeconds(pinLockoutSeconds());
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -33,7 +48,13 @@ export default function PinLockScreen({
         setPin('');
         onUnlock();
       } else {
-        setError('That PIN does not match. Please try again.');
+        const wait = pinLockoutSeconds();
+        setWaitSeconds(wait);
+        setError(
+          wait > 0
+            ? `Too many wrong PINs. Please wait ${wait} seconds and try again. Calm help below stays open.`
+            : 'That PIN does not match. Please try again.',
+        );
         setPin('');
       }
     } catch {
@@ -84,8 +105,15 @@ export default function PinLockScreen({
                 {error}
               </p>
             )}
-            <PrimaryButton type="submit" disabled={busy || pin.length < 4}>
-              {busy ? 'Checking…' : 'Unlock'}
+            <PrimaryButton
+              type="submit"
+              disabled={busy || pin.length < 4 || waitSeconds > 0}
+            >
+              {busy
+                ? 'Checking…'
+                : waitSeconds > 0
+                  ? `Wait ${waitSeconds}s`
+                  : 'Unlock'}
             </PrimaryButton>
           </form>
 

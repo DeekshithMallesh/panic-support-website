@@ -7,6 +7,7 @@ import {
   isValidPinFormat,
   lockNow,
   markUnlocked,
+  pinLockoutSeconds,
   setPin,
   verifyPin,
 } from './pinLock';
@@ -51,6 +52,18 @@ describe('device PIN lock (#80)', () => {
     expect(hasPin()).toBe(false);
     expect(isUnlockedForSession()).toBe(false);
     await expect(verifyPin('1357')).resolves.toBe(false);
+  });
+
+  it('backs off after 5 wrong PINs, even for the right PIN', async () => {
+    await setPin('2468');
+    for (let i = 0; i < 5; i += 1) {
+      await expect(verifyPin('0000')).resolves.toBe(false);
+    }
+    expect(pinLockoutSeconds()).toBeGreaterThan(0);
+    expect(pinLockoutSeconds()).toBeLessThanOrEqual(30);
+    await expect(verifyPin('2468')).resolves.toBe(false);
+    clearPin();
+    expect(pinLockoutSeconds()).toBe(0);
   });
 
   it('rejects invalid PINs when setting', async () => {

@@ -10,7 +10,7 @@ A personal mental-health support web app for managing panic symptoms, building c
 
 ## Repository snapshot
 
-The app is written primarily in TypeScript. The repository contains:
+This project is primarily a TypeScript app, with the following language composition:
 
 - TypeScript: 96.3%
 - CSS: 3.2%
@@ -81,12 +81,11 @@ cp .env.example .env   # optional; many defaults are already provided
 npm run dev
 ```
 
-Open the local URL shown in the terminal. It is typically:
+Then open the local URL shown in the terminal, typically:
 
 ```text
 http://localhost:5173
 ```
-
 ## Linting
 
 The project uses [ESLint](https://eslint.org/) 10 with the flat config in `eslint.config.js` (TypeScript + React rules). Run it with:
@@ -126,7 +125,7 @@ Run `npm run lint`, `npm test`, and `npm run build` before opening a pull reques
 
 ## Running tests
 
-Tests run in a jsdom environment and use Vitest 5.1.2, jsdom 31.0.1, [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) 16.3.3, and `@testing-library/jest-dom` 8.0.0. Vitest globals (`describe`, `it`, `expect`, `vi`) are enabled in the `test` block of `vite.config.ts`. The test dependencies require Node.js 20.19+, 22.22.2+ (22.x), 24.15+ (24.x), or 26+.
+Tests use Vitest 5.1.2, jsdom 31.0.1, [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) 16.3.3, and `@testing-library/jest-dom` 8.0.0 in a jsdom environment. Vitest globals (`describe`, `it`, `expect`, `vi`) are enabled in the `test` block of `vite.config.ts`. The test dependencies require Node.js 20.19+ 22.22.2+ (22.x), 24.15+ (24.x), or 26+.
 
 Install the project dependencies (including Vitest and React Testing Library) with:
 
@@ -185,6 +184,8 @@ Test files live next to the code they cover and are named `*.test.ts` or `*.test
 - Google and GitHub sign-in are not gated by email verification, since those providers already verify the identity.
 - `firestore.rules` enforces the same rule server-side: synced data requires a verified email or the GitHub provider, so bypassing the UI gains a fake/bot account nothing.
 - Firebase Auth has built-in rate limits (repeated attempts return `auth/too-many-requests`). For stronger bot protection, optionally register the web app in Firebase Console → App Check with reCAPTCHA and enforce it for Authentication/Firestore once traffic looks clean.
+- Client-side anti-spam throttles (`src/lib/rateLimit.ts`): synced saves are limited to 1 per 1.5s and 20/min per collection (60/min overall, chat saves 40/min), cloud AI sends to 1 per 3s and 10/min (the on-device Offline CBT Guide is exempt), backup imports are capped at 5,000 rows, and the device PIN locks out with doubling backoff after 5 wrong tries. These stop accidental loops and casual flooding; server-side enforcement stays with Firestore rules and App Check.
+- App Check wiring is ready behind `VITE_FIREBASE_APPCHECK_SITE_KEY` (public reCAPTCHA v3 site key only, never the secret key). To enable: register the web app under Firebase Console → App Check, set the env var, add `https://www.google.com` and `https://www.gstatic.com` to the CSP script/frame sources in `firebase.json`, deploy, watch App Check metrics, then turn on enforcement for Authentication/Firestore.
 - Scaling: Auth and Firestore scale automatically. On the free Spark plan, watch the daily quotas; if usage grows past them, move to the Blaze pay-as-you-go plan and set budget alerts in Google Cloud Billing first so costs never surprise you.
 
 ### Important security note
@@ -207,7 +208,7 @@ npx firebase-tools deploy --only hosting
 
 Deploy `firestore.rules` with (or before) the hosting deploy so per-user data access is locked down from the start.
 
-If you have not set up Firebase Hosting yet, run:
+If you have not initialized hosting yet, run:
 
 ```bash
 npx firebase-tools init hosting

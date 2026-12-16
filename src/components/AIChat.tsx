@@ -29,6 +29,12 @@ import {
 } from '../lib/chatProvider';
 import { buildKeylessChatRequest, buildChatRequest } from '../lib/chatRequest';
 import { generateLocalCbtReply } from '../lib/localCbtCoach';
+import {
+  CHAT_SEND_RULE,
+  RateLimitError,
+  checkRateLimit,
+} from '../lib/rateLimit';
+import { useLanguage } from '../i18n/LanguageContext';
 import type { ChatMessage } from '../types';
 import { Card, EmptyState, PageHeader, SafetyNote, Screen, SkeletonCard, confirmDialog } from './ui';
 import {
@@ -143,6 +149,7 @@ export default function AIChat({
   onEmergency?: () => void;
 }) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const uid = user?.uid ?? null;
   const {
     items: messages,
@@ -348,6 +355,24 @@ export default function AIChat({
       setError('That message is too long for free Keyless AI. Shorten it, use Offline CBT Guide, or switch to your own API key.');
       return;
     }
+    // Anti-spam cooldown for cloud sends (3s gap, 10/min). The
+    // on-device Offline CBT Guide is exempt so help is never delayed.
+    const isCloudSend = !(
+      provider === 'keyless' && chosenOption.backend === 'local'
+    );
+    if (isCloudSend) {
+      try {
+        checkRateLimit('chat_send', CHAT_SEND_RULE);
+      } catch (e) {
+        if (e instanceof RateLimitError) {
+          setError(
+            `${e.message} The Offline CBT Guide below replies instantly with no limit.`,
+          );
+          return;
+        }
+        throw e;
+      }
+    }
 
     setError('');
     setFailedDraft('');
@@ -547,6 +572,9 @@ export default function AIChat({
               {provider === 'keyless'
                 ? 'Keyless AI: free, no key needed — can be slow or rate-limited at busy times.'
                 : 'My API key: uses your saved OpenRouter key from Settings.'}
+            </p>
+            <p className="mb-2 text-[11px] leading-relaxed text-mist-500">
+              {t('chat.privacyNote')}
             </p>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div

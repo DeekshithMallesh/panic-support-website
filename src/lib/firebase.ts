@@ -14,6 +14,10 @@
  */
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
+import {
+  ReCaptchaV3Provider,
+  initializeAppCheck,
+} from 'firebase/app-check';
 
 const firebaseConfig = {
   apiKey:
@@ -36,6 +40,25 @@ const firebaseConfig = {
 };
 
 export const app = initializeApp(firebaseConfig);
+
+/**
+ * Firebase App Check (anti-bot): OFF until the maintainer registers
+ * the app in Firebase Console (App Check > reCAPTCHA v3) and sets
+ * VITE_FIREBASE_APPCHECK_SITE_KEY to the public SITE key (never the
+ * secret key). When set, Auth/Firestore requests carry an App Check
+ * token so scripted abuse can be rejected server-side once
+ * enforcement is turned on in the console. Enabling also needs the
+ * reCAPTCHA hosts added to the CSP in firebase.json (script-src /
+ * frame-src https://www.google.com https://www.gstatic.com).
+ */
+const appCheckSiteKey = import.meta.env
+  .VITE_FIREBASE_APPCHECK_SITE_KEY as string | undefined;
+if (appCheckSiteKey) {
+  initializeAppCheck(app, {
+    provider: new ReCaptchaV3Provider(appCheckSiteKey),
+    isTokenAutoRefreshEnabled: true,
+  });
+}
 
 /** Firebase Authentication (email/password). */
 export const auth = getAuth(app);
