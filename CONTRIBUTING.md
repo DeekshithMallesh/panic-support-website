@@ -16,27 +16,25 @@ We expect everyone who participates to follow our [Code of Conduct](CODE_OF_COND
    ```bash
    npm run dev
    ```
-5. Before opening a pull request, verify the tests and the production build pass:
+5. Before opening a pull request, verify that the tests and production build pass:
    ```bash
    npm test
    npm run build
    ```
 
    Automated checks run on every pull request and push to `main` — the
-   `Typecheck and build` CI workflow installs dependencies, typechecks
+   `Typecheck and build` CI workflow installs dependencies, checks types
    with `tsc -b`, runs the Vitest suite with `npm test`, then builds with
-   Vite. CI must pass before your pull
-   request can be merged; this is a maintainer policy, not yet a
-   branch-protection required check. Pull requests opened before CI was
-   added get the check on their next push, so please update your branch
-   if no CI run appears.
+   Vite. The maintainer requires CI to pass before merging, even though
+   branch protection does not enforce it yet. If your pull request
+   predates CI and has no run, push an update to trigger the check.
 
 ## How to Submit a Pull Request
 
 1. Create a focused branch from `main` (e.g., `fix/episode-validation` or `docs/contributing-guide`).
 2. Keep changes small and focused on one issue or improvement at a time.
 3. Run `npm test` and `npm run build` (and any relevant checks) to make sure the tests pass and TypeScript and Vite build cleanly.
-4. Open a Pull Request against `main` with a clear summary of what changed and why, and reference the related issue (e.g., `Closes #1`).
+4. Open a pull request against `main`. Summarize what changed and why, and reference the related issue (e.g., `Closes #1`).
 
 ## GitHub Actions Pinning
 
@@ -47,7 +45,7 @@ Actions in `.github/workflows/` are pinned to full commit SHAs, each with a vers
 Not sure how to fix something yourself? Opening an issue is just as useful as opening a pull request. Please use the [Issues](https://github.com/hasan2733/panic-support-website/issues) tab for both:
 
 - **Bug reports** — describe what happened, what you expected instead, and the browser and device you were using. A screenshot helps if the problem is visual.
-- **Feature suggestions** — describe the problem you would like the app to help with and roughly how you imagine it working.
+- **Feature suggestions** — describe the problem you want the app to help solve and how you imagine the feature working.
 
 If an issue already covers your topic, add a comment there instead of opening a duplicate. Small issues labeled `good first issue` are a good place to start if you would like to contribute code.
 

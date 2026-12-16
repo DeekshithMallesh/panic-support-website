@@ -10,7 +10,7 @@ A personal mental-health support web app for managing panic symptoms, building c
 
 ## Repository snapshot
 
-This project is primarily a TypeScript app, with the following language composition:
+The app is written primarily in TypeScript. The repository contains:
 
 - TypeScript: 96.3%
 - CSS: 3.2%
@@ -81,11 +81,12 @@ cp .env.example .env   # optional; many defaults are already provided
 npm run dev
 ```
 
-Then open the local URL shown in the terminal, typically:
+Open the local URL shown in the terminal. It is typically:
 
 ```text
 http://localhost:5173
 ```
+
 ## Linting
 
 The project uses [ESLint](https://eslint.org/) 10 with the flat config in `eslint.config.js` (TypeScript + React rules). Run it with:
@@ -125,7 +126,7 @@ Run `npm run lint`, `npm test`, and `npm run build` before opening a pull reques
 
 ## Running tests
 
-Tests use Vitest 5.1.2, jsdom 31.0.1, [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) 16.3.3, and `@testing-library/jest-dom` 8.0.0 in a jsdom environment. Vitest globals (`describe`, `it`, `expect`, `vi`) are enabled in the `test` block of `vite.config.ts`. The test dependencies require Node.js 20.19+ 22.22.2+ (22.x), 24.15+ (24.x), or 26+.
+Tests run in a jsdom environment and use Vitest 5.1.2, jsdom 31.0.1, [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) 16.3.3, and `@testing-library/jest-dom` 8.0.0. Vitest globals (`describe`, `it`, `expect`, `vi`) are enabled in the `test` block of `vite.config.ts`. The test dependencies require Node.js 20.19+, 22.22.2+ (22.x), 24.15+ (24.x), or 26+.
 
 Install the project dependencies (including Vitest and React Testing Library) with:
 
@@ -206,7 +207,7 @@ npx firebase-tools deploy --only hosting
 
 Deploy `firestore.rules` with (or before) the hosting deploy so per-user data access is locked down from the start.
 
-If you have not initialized hosting yet, run:
+If you have not set up Firebase Hosting yet, run:
 
 ```bash
 npx firebase-tools init hosting
