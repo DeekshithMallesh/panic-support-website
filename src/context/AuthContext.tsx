@@ -207,9 +207,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       wrap(async () => {
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
-        const result = await signInWithPopup(auth, provider);
-        setUser(result.user);
-        setProfileVersion((version) => version + 1);
+        // Redirect (like GitHub): popup flow fails with auth/internal-error
+        // under the site CSP/COOP headers; getRedirectResult handles return.
+        await signInWithRedirect(auth, provider);
         return result;
       }),
     signInWithGithubRedirect: () =>
