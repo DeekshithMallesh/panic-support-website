@@ -369,7 +369,7 @@ export function EmergencyMap() {
       },
       // Approximate location is enough to rank hospitals and is faster and
       // more reliable indoors than forcing high accuracy.
-      { enableHighAccuracy: false, timeout: 12_000, maximumAge: 60_000 },
+      { enableHighAccuracy: false, timeout: 20_000, maximumAge: 60_000 },
     );
   }, []);
 
