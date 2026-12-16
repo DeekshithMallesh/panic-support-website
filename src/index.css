@@ -419,3 +419,17 @@ button, a, input, textarea, select, summary, [tabindex] {
 @media (prefers-reduced-motion: reduce) {
   .about-reveal { opacity: 1; transform: none; }
 }
+
+/* About hero: one soft breathing orb, restrained */
+.about-orb {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: min(560px, 90vw);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(109, 159, 128, 0.18), transparent 65%);
+  pointer-events: none;
+  animation: breathe-idle 7s ease-in-out infinite;
+}

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Card, Field, LogoMark, PrimaryButton, SafetyNote } from './ui';
 import { useLanguage } from '../i18n/LanguageContext';
+import AppFooter from './AppFooter';
 
 type Mode = 'signin' | 'signup' | 'reset';
 
@@ -227,14 +228,7 @@ export default function AuthScreen({
           </button>
         )}
 
-        <footer className="mt-6 text-center">
-          <a
-            href="/about"
-            className="text-glow-300 text-sm font-medium underline-offset-4 hover:underline"
-          >
-            {t('about.link')}
-          </a>
-        </footer>
+        <AppFooter className="mt-6 !pb-6" />
 
         <SafetyNote />
       </div>

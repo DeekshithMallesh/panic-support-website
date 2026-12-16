@@ -1,5 +1,5 @@
 /**
- * Public About page — one scroll, product-launch style.
+ * Public About page, one scroll, product-launch style.
  * Reachable without login at /about (guest), linked from the login
  * footer and Settings. Story is the maintainer's own, shortened;
  * exact dates and medical numbers are intentionally omitted.
@@ -58,25 +58,25 @@ const CONTRIBUTORS: { name: string; id: string }[] = [
 const copy = {
   en: {
     back: 'Back to the app',
-    heroKicker: 'Panic Support — My Recovery Space',
+    heroKicker: 'Panic Support, My Recovery Space',
     heroTitle: 'Built by someone who knows the 3 a.m. fear.',
     heroBody:
-      'A calm, private companion for panic attacks — made from lived experience, open source, and free for anyone who needs it.',
+      'A calm, private companion for panic attacks, made from lived experience, open source, and free for anyone who needs it.',
     storyTitle: 'The evening it began',
     story: [
-      'It started one ordinary evening at home, over a plate of beef and khichuri. A sudden pain in the chest. Probably gastric, probably acidity — that is what everyone said, and what I wanted to believe.',
-      'Then the pain paused… and my heart began to pound so hard that the people around me could almost hear it. My nerves felt tightened, pulled, shortened — a feeling I still cannot fully explain. I sat on the stairs of our home, and when I walked to the vehicle, gravity itself felt switched off. I was walking, but it felt like flying. I was certain I was going to die.',
-      'At the hospital, the ECG and checks came back normal — but my blood pressure was dangerously high. After about forty-five minutes, everything slowly calmed, and I was released. That was the beginning.',
-      'Since then, it has come back many times: on buses, in crowds and markets, while travelling, while going out alone. The same thought every time — I am going to die, something terrible is about to happen. My family spent a lot on doctors. Treatment is still ongoing. Some seasons are better, some are worse.',
+      'It started one ordinary evening at home, over a plate of beef and khichuri. A sudden pain in the chest. Probably gastric, probably acidity. That is what everyone said, and what I wanted to believe.',
+      'Then the pain paused… and my heart began to pound so hard that the people around me could almost hear it. My nerves felt tightened, pulled, shortened. It is a feeling I still cannot fully explain. I sat on the stairs of our home, and when I walked to the vehicle, gravity itself felt switched off. I was walking, but it felt like flying. I was certain I was going to die.',
+      'At the hospital, the ECG and checks came back normal, but my blood pressure was dangerously high. After about forty-five minutes, everything slowly calmed, and I was released. That was the beginning.',
+      'Since then, it has come back many times: on buses, in crowds and markets, while travelling, while going out alone. The same thought every time. I am going to die, something terrible is about to happen. My family spent a lot on doctors. Treatment is still ongoing. Some seasons are better, some are worse.',
       'So I built the thing I needed in those moments: a place to track each attack, to feel less alone, to keep my brain busy with small games, to write down what I was thinking and feeling, and to see how long recovery actually takes. That place became this app.',
     ],
     whyTitle: 'Why I built this',
-    why: 'Because in the middle of a panic attack, you do not need a lecture. You need one calm screen, one breathing rhythm, one reminder that this wave will pass — and proof, from your own history, that it has passed before.',
+    why: 'Because in the middle of a panic attack, you do not need a lecture. You need one calm screen, one breathing rhythm, one reminder that this wave will pass, and proof, from your own history, that it has passed before.',
     featuresTitle: 'What is inside',
     features: [
-      ['Panic Mode', 'One tap to grounding, breathing, and reassurance — even as a guest, no account needed.'],
+      ['Panic Mode', 'One tap to grounding, breathing, and reassurance, even as a guest, no account needed.'],
       ['Breathing & grounding', 'Guided rhythms and 5-4-3-2-1 exercises to ride out the wave.'],
-      ['Thought records', 'CBT-style notes: what you thought, felt, and did — and what actually happened.'],
+      ['Thought records', 'CBT-style notes: what you thought, felt, and did, and what actually happened.'],
       ['Episode tracking', 'Log attacks and recovery time, and watch your own pattern change.'],
       ['Calm games', 'Small games to keep a racing brain gently busy.'],
       ['Bangla & English', 'The whole core experience in both languages.'],
@@ -87,41 +87,41 @@ const copy = {
     mission: 'Nobody should face a panic attack feeling completely alone.',
     visionTitle: 'Our vision',
     vision:
-      'Calm, private, free support in Bangla and English — on any phone, at any hour, without shame.',
+      'Calm, private, free support in Bangla and English, on any phone, at any hour, without shame.',
     futureTitle: 'Where it is going',
     future:
-      'Shaped by the community: a sleep wind-down routine, mood and episode charts, gentle reminders, more guided audio, and more languages. Ideas and votes live in our pinned GitHub discussion — come tell us what you need.',
+      'Shaped by the community: a sleep wind-down routine, mood and episode charts, gentle reminders, more guided audio, and more languages. Ideas and votes live in our pinned GitHub discussion. Come tell us what you need.',
     contributorsTitle: 'Built together',
     contributorsBody:
       'Open source, improved by kind people around the world. Thank you to every contributor:',
     aboutTitle: 'About the maker',
     about:
-      'I am Abid Hasan, a computer science student from Bangladesh, learning in public and building in the open. This app is my recovery space — and now, I hope, a little bit yours too.',
+      'I am Abid Hasan, a computer science student from Bangladesh, learning in public and building in the open. This app is my recovery space, and now, I hope, a little bit yours too.',
     cta: 'Open your calm space',
     disclaimer:
       'Panic Support is a self-help companion, not medical advice and not a substitute for professional care. If you feel unsafe or have chest pain, please seek urgent medical help.',
   },
   bn: {
     back: 'অ্যাপে ফিরে যান',
-    heroKicker: 'Panic Support — আমার রিকভারি স্পেস',
+    heroKicker: 'Panic Support, আমার রিকভারি স্পেস',
     heroTitle: 'যে নিজে রাত ৩টার ভয় চেনে, তারই বানানো।',
     heroBody:
-      'প্যানিক অ্যাটাকের জন্য শান্ত, প্রাইভেট সঙ্গী — নিজের অভিজ্ঞতা থেকে বানানো, ওপেন সোর্স, আর যার দরকার তার জন্য ফ্রি।',
+      'প্যানিক অ্যাটাকের জন্য শান্ত, প্রাইভেট সঙ্গী, নিজের অভিজ্ঞতা থেকে বানানো, ওপেন সোর্স, আর যার দরকার তার জন্য ফ্রি।',
     storyTitle: 'যে সন্ধ্যায় শুরু হয়েছিল',
     story: [
-      'শুরুটা ছিল বাড়িতে এক সাধারণ সন্ধ্যায়, গরুর মাংস আর খিচুড়ির প্লেট সামনে নিয়ে। হঠাৎ বুকে ব্যথা। নিশ্চয়ই গ্যাস্ট্রিক, নিশ্চয়ই অ্যাসিডিটি — সবাই তাই বলল, আমিও তাই বিশ্বাস করতে চাইলাম।',
-      'তারপর ব্যথাটা থামল… আর আমার হৃদপিণ্ড এত জোরে ধড়ফড় করতে লাগল যে আশেপাশের মানুষ প্রায় শব্দটা শুনতে পাচ্ছিল। স্নায়ুগুলো টানটান, যেন কেউ টেনে ধরেছে — সেই অনুভূতি আজও ঠিক বোঝাতে পারি না। বাড়ির সিঁড়িতে বসে ছিলাম, আর গাড়ির দিকে হাঁটার সময় মনে হচ্ছিল মাধ্যাকর্ষণই বন্ধ হয়ে গেছে। হাঁটছি, অথচ মনে হচ্ছে উড়ছি। নিশ্চিত ছিলাম, আমি মারা যাচ্ছি।',
-      'হাসপাতালে ইসিজি আর পরীক্ষা সব স্বাভাবিক এলো — কিন্তু রক্তচাপ ছিল বিপজ্জনক রকম বেশি। প্রায় পঁয়তাল্লিশ মিনিট পর সব ধীরে ধীরে শান্ত হলো, আমাকে ছেড়ে দেওয়া হলো। সেটাই ছিল শুরু।',
-      'এরপর এটা বহুবার ফিরে এসেছে: বাসে, ভিড়ে আর বাজারে, ভ্রমণে, একা বাইরে বের হলে। প্রতিবার একই চিন্তা — আমি মারা যাব, ভয়ংকর কিছু ঘটতে যাচ্ছে। পরিবার ডাক্তারের পেছনে অনেক খরচ করেছে। চিকিৎসা এখনও চলছে। কখনো ভালো, কখনো খারাপ।',
+      'শুরুটা ছিল বাড়িতে এক সাধারণ সন্ধ্যায়, গরুর মাংস আর খিচুড়ির প্লেট সামনে নিয়ে। হঠাৎ বুকে ব্যথা। নিশ্চয়ই গ্যাস্ট্রিক, নিশ্চয়ই অ্যাসিডিটি। সবাই তাই বলল, আমিও তাই বিশ্বাস করতে চাইলাম।',
+      'তারপর ব্যথাটা থামল… আর আমার হৃদপিণ্ড এত জোরে ধড়ফড় করতে লাগল যে আশেপাশের মানুষ প্রায় শব্দটা শুনতে পাচ্ছিল। স্নায়ুগুলো টানটান, যেন কেউ টেনে ধরেছে। সেই অনুভূতি আজও ঠিক বোঝাতে পারি না। বাড়ির সিঁড়িতে বসে ছিলাম, আর গাড়ির দিকে হাঁটার সময় মনে হচ্ছিল মাধ্যাকর্ষণই বন্ধ হয়ে গেছে। হাঁটছি, অথচ মনে হচ্ছে উড়ছি। নিশ্চিত ছিলাম, আমি মারা যাচ্ছি।',
+      'হাসপাতালে ইসিজি আর পরীক্ষা সব স্বাভাবিক এলো, কিন্তু রক্তচাপ ছিল বিপজ্জনক রকম বেশি। প্রায় পঁয়তাল্লিশ মিনিট পর সব ধীরে ধীরে শান্ত হলো, আমাকে ছেড়ে দেওয়া হলো। সেটাই ছিল শুরু।',
+      'এরপর এটা বহুবার ফিরে এসেছে: বাসে, ভিড়ে আর বাজারে, ভ্রমণে, একা বাইরে বের হলে। প্রতিবার একই চিন্তা। আমি মারা যাব, ভয়ংকর কিছু ঘটতে যাচ্ছে। পরিবার ডাক্তারের পেছনে অনেক খরচ করেছে। চিকিৎসা এখনও চলছে। কখনো ভালো, কখনো খারাপ।',
       'তাই আমি বানালাম সেই জিনিসটা, যা ওই মুহূর্তগুলোতে আমার দরকার ছিল: প্রতিটা অ্যাটাক ট্র্যাক করার জায়গা, একা না লাগার অনুভূতি, ছোট গেমে মস্তিষ্ক ব্যস্ত রাখা, কী ভাবছিলাম আর কী অনুভব করছিলাম তা লিখে রাখা, আর সুস্থ হতে আসলে কতক্ষণ লাগে তা দেখা। সেই জায়গাটাই এই অ্যাপ।',
     ],
     whyTitle: 'কেন বানালাম',
-    why: 'কারণ প্যানিক অ্যাটাকের মাঝখানে লেকচার দরকার হয় না। দরকার একটা শান্ত স্ক্রিন, একটা শ্বাসের ছন্দ, একটা মনে করিয়ে দেওয়া যে এই ঢেউটা কেটে যাবে — আর নিজের ইতিহাস থেকে প্রমাণ, আগেও কেটে গেছে।',
+    why: 'কারণ প্যানিক অ্যাটাকের মাঝখানে লেকচার দরকার হয় না। দরকার একটা শান্ত স্ক্রিন, একটা শ্বাসের ছন্দ, একটা মনে করিয়ে দেওয়া যে এই ঢেউটা কেটে যাবে, আর নিজের ইতিহাস থেকে প্রমাণ, আগেও কেটে গেছে।',
     featuresTitle: 'ভেতরে যা আছে',
     features: [
-      ['Panic Mode', 'এক ট্যাপে গ্রাউন্ডিং, শ্বাস আর আশ্বাস — গেস্ট হিসেবেও, অ্যাকাউন্ট ছাড়াই।'],
+      ['Panic Mode', 'এক ট্যাপে গ্রাউন্ডিং, শ্বাস আর আশ্বাস, গেস্ট হিসেবেও, অ্যাকাউন্ট ছাড়াই।'],
       ['শ্বাস ও গ্রাউন্ডিং', 'ঢেউটা পার হওয়ার জন্য গাইডেড ছন্দ আর 5-4-3-2-1 অনুশীলন।'],
-      ['চিন্তার রেকর্ড', 'CBT ধাঁচের নোট: কী ভেবেছিলেন, অনুভব করেছিলেন, করেছিলেন — আর আসলে কী ঘটেছিল।'],
+      ['চিন্তার রেকর্ড', 'CBT ধাঁচের নোট: কী ভেবেছিলেন, অনুভব করেছিলেন, করেছিলেন, আর আসলে কী ঘটেছিল।'],
       ['এপিসোড ট্র্যাকিং', 'অ্যাটাক আর সুস্থ হওয়ার সময় লিখুন, নিজের প্যাটার্ন বদলাতে দেখুন।'],
       ['শান্ত গেম', 'দৌড়ানো মস্তিষ্ককে আলতো ব্যস্ত রাখার ছোট গেম।'],
       ['বাংলা ও ইংরেজি', 'পুরো মূল অভিজ্ঞতা দুই ভাষাতেই।'],
@@ -132,16 +132,16 @@ const copy = {
     mission: 'কেউ যেন সম্পূর্ণ একা অনুভব করে প্যানিক অ্যাটাকের মুখোমুখি না হয়।',
     visionTitle: 'আমাদের ভিশন',
     vision:
-      'বাংলা ও ইংরেজিতে শান্ত, প্রাইভেট, ফ্রি সাপোর্ট — যেকোনো ফোনে, যেকোনো সময়, লজ্জা ছাড়া।',
+      'বাংলা ও ইংরেজিতে শান্ত, প্রাইভেট, ফ্রি সাপোর্ট, যেকোনো ফোনে, যেকোনো সময়, লজ্জা ছাড়া।',
     futureTitle: 'যেদিকে যাচ্ছে',
     future:
-      'কমিউনিটির মতামতে গড়া: ঘুমের উইন্ড-ডাউন রুটিন, মুড আর এপিসোড চার্ট, আলতো রিমাইন্ডার, আরও গাইডেড অডিও, আরও ভাষা। আইডিয়া আর ভোট আমাদের পিন করা GitHub আলোচনায় — এসে বলুন আপনার কী দরকার।',
+      'কমিউনিটির মতামতে গড়া: ঘুমের উইন্ড-ডাউন রুটিন, মুড আর এপিসোড চার্ট, আলতো রিমাইন্ডার, আরও গাইডেড অডিও, আরও ভাষা। আইডিয়া আর ভোট আমাদের পিন করা GitHub আলোচনায়। এসে বলুন আপনার কী দরকার।',
     contributorsTitle: 'একসাথে বানানো',
     contributorsBody:
       'ওপেন সোর্স, সারা বিশ্বের সদয় মানুষের হাতে উন্নত। প্রতিটি কন্ট্রিবিউটরকে ধন্যবাদ:',
     aboutTitle: 'নির্মাতা সম্পর্কে',
     about:
-      'আমি আবিদ হাসান, বাংলাদেশের একজন কম্পিউটার সায়েন্স শিক্ষার্থী, প্রকাশ্যে শিখছি আর খোলামেলাভাবে বানাচ্ছি। এই অ্যাপ আমার রিকভারি স্পেস — এখন আশা করি, একটুখানি আপনারও।',
+      'আমি আবিদ হাসান, বাংলাদেশের একজন কম্পিউটার সায়েন্স শিক্ষার্থী, প্রকাশ্যে শিখছি আর খোলামেলাভাবে বানাচ্ছি। এই অ্যাপ আমার রিকভারি স্পেস, এখন আশা করি, একটুখানি আপনারও।',
     cta: 'আপনার শান্ত জায়গা খুলুন',
     disclaimer:
       'Panic Support একটি সেলফ-হেল্প সঙ্গী, চিকিৎসা পরামর্শ নয় এবং পেশাদার চিকিৎসার বিকল্প নয়। অনিরাপদ বোধ করলে বা বুকে ব্যথা হলে অনুগ্রহ করে জরুরি চিকিৎসা নিন।',
@@ -161,7 +161,8 @@ export default function AboutPage({ onExit }: { onExit: () => void }) {
         ← {c.back}
       </button>
 
-      <section className="py-10 text-center sm:py-16">
+      <section className="relative overflow-hidden py-16 text-center sm:py-24">
+        <div aria-hidden="true" className="about-orb" />
         <Reveal>
           <div className="mb-6 flex justify-center">
             <LogoMark size="lg" />
@@ -169,44 +170,54 @@ export default function AboutPage({ onExit }: { onExit: () => void }) {
           <p className="text-glow-300 text-xs font-semibold uppercase tracking-[0.2em]">
             {c.heroKicker}
           </p>
-          <h1 className="font-display text-mist-50 mt-4 text-4xl font-semibold leading-tight sm:text-5xl">
+          <h1 className="font-display text-mist-50 mx-auto mt-5 max-w-2xl text-5xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">
             {c.heroTitle}
           </h1>
-          <p className="text-mist-300 mx-auto mt-5 max-w-xl text-base leading-relaxed sm:text-lg">
+          <p className="text-mist-300 mx-auto mt-6 max-w-xl text-base leading-relaxed sm:text-lg">
             {c.heroBody}
           </p>
+          <p aria-hidden="true" className="text-mist-500 mt-12 animate-bounce text-xl">↓</p>
         </Reveal>
       </section>
 
-      <section className="py-10">
+      <section className="py-14">
         <Reveal>
           <h2 className="font-display text-mist-50 text-3xl font-semibold">{c.storyTitle}</h2>
         </Reveal>
-        {c.story.map((para, i) => (
-          <Reveal key={i} delay={i * 60}>
-            <p className="text-mist-300 mt-5 text-base leading-loose sm:text-lg">{para}</p>
-          </Reveal>
-        ))}
+        <div className="border-night-700/70 relative mt-8 space-y-2 border-l pl-6 sm:pl-10">
+          {c.story.map((para, i) => (
+            <Reveal key={i} delay={i * 60}>
+              <div className="relative py-3">
+                <span
+                  aria-hidden="true"
+                  className="bg-glow-400 absolute -left-[31px] top-5 h-2.5 w-2.5 rounded-full sm:-left-[47px]"
+                />
+                <p className="text-mist-300 text-base leading-loose sm:text-lg">{para}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
       </section>
 
-      <section className="py-10">
+      <section className="py-14">
         <Reveal>
-          <div className="border-glow-400/30 bg-glow-500/10 rounded-3xl border p-6 sm:p-8">
+          <div className="border-glow-400/30 bg-glow-500/10 rounded-[2rem] border p-7 sm:p-10">
             <h2 className="font-display text-mist-50 text-2xl font-semibold">{c.whyTitle}</h2>
-            <p className="text-mist-300 mt-3 leading-loose">{c.why}</p>
+            <p className="font-display text-mist-100 mt-4 text-xl font-medium leading-relaxed sm:text-2xl">{c.why}</p>
           </div>
         </Reveal>
       </section>
 
-      <section className="py-10">
+      <section className="py-14">
         <Reveal>
           <h2 className="font-display text-mist-50 text-3xl font-semibold">{c.featuresTitle}</h2>
         </Reveal>
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           {c.features.map(([title, body], i) => (
             <Reveal key={title} delay={(i % 2) * 80}>
-              <div className="border-night-700/70 bg-night-900/75 h-full rounded-3xl border p-5">
-                <h3 className="text-mist-50 font-semibold">{title}</h3>
+              <div className="border-night-700/70 bg-night-900/75 hover:border-glow-400/40 h-full rounded-3xl border p-6 transition duration-300 hover:-translate-y-1">
+                <p aria-hidden="true" className="text-glow-400 font-display text-sm font-semibold">0{i + 1}</p>
+                <h3 className="text-mist-50 mt-2 text-lg font-semibold">{title}</h3>
                 <p className="text-mist-300 mt-1.5 text-sm leading-relaxed">{body}</p>
               </div>
             </Reveal>
@@ -237,7 +248,7 @@ export default function AboutPage({ onExit }: { onExit: () => void }) {
         </Reveal>
       </section>
 
-      <section className="py-10">
+      <section className="py-14">
         <Reveal>
           <h2 className="font-display text-mist-50 text-3xl font-semibold">{c.futureTitle}</h2>
           <p className="text-mist-300 mt-4 leading-loose">{c.future}</p>
@@ -252,7 +263,7 @@ export default function AboutPage({ onExit }: { onExit: () => void }) {
         </Reveal>
       </section>
 
-      <section className="py-10">
+      <section className="py-14">
         <Reveal>
           <h2 className="font-display text-mist-50 text-3xl font-semibold">
             {c.contributorsTitle}
@@ -269,7 +280,15 @@ export default function AboutPage({ onExit }: { onExit: () => void }) {
                   rel="noreferrer"
                   className="border-night-700/70 bg-night-900/75 hover:border-glow-400/40 flex items-center justify-between rounded-2xl border px-4 py-3 transition"
                 >
-                  <span className="text-mist-50 font-medium">{person.name}</span>
+                  <span className="flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="bg-glow-500/15 text-glow-300 grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-semibold"
+                    >
+                      {person.name.charAt(0).toUpperCase()}
+                    </span>
+                    <span className="text-mist-50 font-medium">{person.name}</span>
+                  </span>
                   <span className="text-mist-500 text-sm">@{person.id}</span>
                 </a>
               </li>
@@ -278,7 +297,7 @@ export default function AboutPage({ onExit }: { onExit: () => void }) {
         </ul>
       </section>
 
-      <section className="py-10">
+      <section className="py-14">
         <Reveal>
           <h2 className="font-display text-mist-50 text-3xl font-semibold">{c.aboutTitle}</h2>
           <p className="text-mist-300 mt-4 leading-loose">{c.about}</p>

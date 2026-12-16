@@ -18,6 +18,7 @@ import type { MoreView, TabId } from './types';
 import { EmergencyNotification } from './components/EmergencyNotification';
 import { useCheckInReminder } from './hooks/useCheckInReminder';
 import OfflineNotice from './components/OfflineNotice';
+import AppFooter from './components/AppFooter';
 import PinLockScreen from './components/PinLockScreen';
 import {
   PIN_LOCK_EVENT,
@@ -203,6 +204,7 @@ function Shell() {
       <>
         <OfflineNotice />
         <VerifyEmailScreen onGuestHelp={() => setGuestPanicOpen(true)} />
+        <AppFooter />
         {guestPanicOpen && (
           <Suspense
             fallback={
@@ -236,6 +238,7 @@ function Shell() {
             void logOut();
           }}
         />
+        <AppFooter />
         {guestPanicOpen && (
           <Suspense
             fallback={
@@ -348,6 +351,7 @@ function Shell() {
 
       <OfflineNotice />
       <Suspense fallback={<LoadingFallback />}>{renderTab()}</Suspense>
+      <AppFooter />
 
       {/* Emergency Alert Modal - shown when reach out button is clicked */}
       {showEmergencyAlert && (

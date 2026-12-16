@@ -1872,15 +1872,6 @@ export default function Settings() {
         </div>
       </div>
 
-      <p className="mt-6 text-center">
-        <a
-          href="/about"
-          className="text-glow-300 text-sm font-medium underline-offset-4 hover:underline"
-        >
-          About this app — our story
-        </a>
-      </p>
-
       <SafetyNote />
     </Screen>
   );
