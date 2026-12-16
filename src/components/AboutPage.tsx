@@ -7,6 +7,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { LogoMark } from './ui';
+import AppFooter from './AppFooter';
 
 /** Lightweight scroll reveal; global CSS honours prefers-reduced-motion. */
 function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
@@ -97,6 +98,13 @@ const copy = {
     aboutTitle: 'About the maker',
     about:
       'I am Abid Hasan, a computer science student from Bangladesh, learning in public and building in the open. This app is my recovery space, and now, I hope, a little bit yours too.',
+    supportTitle: 'Contribute and support us',
+    supportBody:
+      'This app is free and open source, and it grows with kind people. Pick a small good first issue, star the repo so others can find it, join the discussion about what comes next, or simply share it with someone who might need a calmer night. Every bit of support helps it reach the next person.',
+    supportCode: 'Contribute code',
+    supportStar: 'Star on GitHub',
+    supportDiscuss: 'Join the discussion',
+    supportShare: 'Share the app',
     cta: 'Open your calm space',
     disclaimer:
       'Panic Support is a self-help companion, not medical advice and not a substitute for professional care. If you feel unsafe or have chest pain, please seek urgent medical help.',
@@ -142,6 +150,13 @@ const copy = {
     aboutTitle: 'নির্মাতা সম্পর্কে',
     about:
       'আমি আবিদ হাসান, বাংলাদেশের একজন কম্পিউটার সায়েন্স শিক্ষার্থী, প্রকাশ্যে শিখছি আর খোলামেলাভাবে বানাচ্ছি। এই অ্যাপ আমার রিকভারি স্পেস, এখন আশা করি, একটুখানি আপনারও।',
+    supportTitle: 'কন্ট্রিবিউট করুন, পাশে থাকুন',
+    supportBody:
+      'এই অ্যাপ ফ্রি আর ওপেন সোর্স, আর এটি বড় হয় সদয় মানুষের হাতে। ছোট একটা গুড ফার্স্ট ইস্যু নিন, রিপোতে স্টার দিন যাতে অন্যরা খুঁজে পায়, পরের আপডেট নিয়ে আলোচনায় যোগ দিন, অথবা শুধু শেয়ার করুন এমন কারো কাছে যার শান্ত একটা রাত দরকার। আপনার প্রতিটি সাপোর্ট এটিকে পরের মানুষের কাছে পৌঁছে দেয়।',
+    supportCode: 'কোড কন্ট্রিবিউট করুন',
+    supportStar: 'GitHub এ স্টার দিন',
+    supportDiscuss: 'আলোচনায় যোগ দিন',
+    supportShare: 'অ্যাপটি শেয়ার করুন',
     cta: 'আপনার শান্ত জায়গা খুলুন',
     disclaimer:
       'Panic Support একটি সেলফ-হেল্প সঙ্গী, চিকিৎসা পরামর্শ নয় এবং পেশাদার চিকিৎসার বিকল্প নয়। অনিরাপদ বোধ করলে বা বুকে ব্যথা হলে অনুগ্রহ করে জরুরি চিকিৎসা নিন।',
@@ -152,7 +167,7 @@ export default function AboutPage({ onExit }: { onExit: () => void }) {
   const { language } = useLanguage();
   const c = copy[language === 'bn' ? 'bn' : 'en'];
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-24 pt-6 sm:px-6">
+    <main className="mx-auto max-w-3xl px-4 pb-10 pt-6 sm:px-6">
       <button
         type="button"
         onClick={onExit}
@@ -304,6 +319,49 @@ export default function AboutPage({ onExit }: { onExit: () => void }) {
         </Reveal>
       </section>
 
+      <section className="py-14">
+        <Reveal>
+          <div className="border-night-700/70 bg-night-900/75 rounded-[2rem] border p-7 text-center sm:p-10">
+            <h2 className="font-display text-mist-50 text-3xl font-semibold">{c.supportTitle}</h2>
+            <p className="text-mist-300 mx-auto mt-4 max-w-xl leading-loose">{c.supportBody}</p>
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+              <a
+                href="https://github.com/hasan2733/panic-support-website/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22"
+                target="_blank"
+                rel="noreferrer"
+                className="bg-glow-500 hover:bg-glow-400 rounded-full px-6 py-3 font-semibold text-white transition"
+              >
+                {c.supportCode}
+              </a>
+              <a
+                href="https://github.com/hasan2733/panic-support-website"
+                target="_blank"
+                rel="noreferrer"
+                className="border-glow-400/40 text-glow-300 hover:bg-glow-400/10 rounded-full border px-6 py-3 font-semibold transition"
+              >
+                ⭐ {c.supportStar}
+              </a>
+              <a
+                href="https://github.com/hasan2733/panic-support-website/issues/177"
+                target="_blank"
+                rel="noreferrer"
+                className="border-glow-400/40 text-glow-300 hover:bg-glow-400/10 rounded-full border px-6 py-3 font-semibold transition"
+              >
+                {c.supportDiscuss}
+              </a>
+              <a
+                href="https://anotherpanicattack.web.app"
+                target="_blank"
+                rel="noreferrer"
+                className="border-glow-400/40 text-glow-300 hover:bg-glow-400/10 rounded-full border px-6 py-3 font-semibold transition"
+              >
+                {c.supportShare}
+              </a>
+            </div>
+          </div>
+        </Reveal>
+      </section>
+
       <section className="py-12 text-center">
         <Reveal>
           <button
@@ -318,6 +376,8 @@ export default function AboutPage({ onExit }: { onExit: () => void }) {
           </p>
         </Reveal>
       </section>
+
+      <AppFooter className="!pb-10" />
     </main>
   );
 }
