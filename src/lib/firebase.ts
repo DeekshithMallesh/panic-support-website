@@ -15,7 +15,7 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import {
-  ReCaptchaV3Provider,
+  ReCaptchaEnterpriseProvider,
   initializeAppCheck,
 } from 'firebase/app-check';
 
@@ -42,20 +42,31 @@ const firebaseConfig = {
 export const app = initializeApp(firebaseConfig);
 
 /**
- * Firebase App Check (anti-bot): OFF until the maintainer registers
- * the app in Firebase Console (App Check > reCAPTCHA v3) and sets
- * VITE_FIREBASE_APPCHECK_SITE_KEY to the public SITE key (never the
- * secret key). When set, Auth/Firestore requests carry an App Check
- * token so scripted abuse can be rejected server-side once
- * enforcement is turned on in the console. Enabling also needs the
- * reCAPTCHA hosts added to the CSP in firebase.json (script-src /
- * frame-src https://www.google.com https://www.gstatic.com).
+ * Firebase App Check (anti-bot) with reCAPTCHA Enterprise (Fraud
+ * Defense). The site key below is PUBLIC BY DESIGN, like the rest of
+ * the web config; it only identifies this app to reCAPTCHA. Auth and
+ * Firestore requests carry an App Check token so scripted abuse can
+ * be rejected server-side once enforcement is turned on in Firebase
+ * Console (App Check > APIs). Enforcement is intentionally left off
+ * until metrics look clean. Override with
+ * VITE_FIREBASE_APPCHECK_SITE_KEY (public SITE key, never a secret).
  */
-const appCheckSiteKey = import.meta.env
-  .VITE_FIREBASE_APPCHECK_SITE_KEY as string | undefined;
+const appCheckSiteKey =
+  (import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY as string | undefined) ||
+  '6Ldv9kguAAAAAMV3-9jQNrEnhL2GMkA1ml_sNnFH';
 if (appCheckSiteKey) {
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1')
+  ) {
+    // Local dev: print a debug token to register in Firebase Console
+    // (App Check > Manage debug tokens) instead of failing attestation.
+    (self as unknown as Record<string, unknown>).FIREBASE_APPCHECK_DEBUG_TOKEN =
+      true;
+  }
   initializeAppCheck(app, {
-    provider: new ReCaptchaV3Provider(appCheckSiteKey),
+    provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey),
     isTokenAutoRefreshEnabled: true,
   });
 }
