@@ -1,5 +1,7 @@
 # Panic Support Website
 
+[![CI](https://github.com/hasan2733/panic-support-website/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hasan2733/panic-support-website/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) **[Live demo](https://anotherpanicattack.web.app/)**
+
 A personal mental-health support web app for managing panic symptoms, building calm habits, and practicing CBT-inspired coping strategies. The app is designed to help users feel more grounded, track patterns, and access short support tools whenever they need them.
 
 > Safety note: This app is a support tool, not medical advice, not a diagnosis, and not a replacement for professional treatment.
