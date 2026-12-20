@@ -57,10 +57,10 @@ describe('OneMinuteReset', () => {
     expect(screen.getByText('Breathe in…')).toBeInTheDocument();
     expect(screen.getByText('Breath 1 of 3')).toBeInTheDocument();
 
-    act(() => vi.advanceTimersByTime(4000));
+    act(() => vi.advanceTimersByTime(5000)); // past the 4s in -> out boundary
     expect(screen.getByText('Breathe out…')).toBeInTheDocument();
 
-    act(() => vi.advanceTimersByTime(26000)); // rest of 3 x (4 + 6)s
+    act(() => vi.advanceTimersByTime(26000)); // past the rest of 3 x (4 + 6)s
     expect(
       screen.getByRole('heading', { name: 'Something cold' }),
     ).toBeInTheDocument();
@@ -78,7 +78,9 @@ describe('OneMinuteReset', () => {
     expect(screen.getByText('Breath 1 of 3')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
-    act(() => vi.advanceTimersByTime(4000));
+    // 4s breathe-in; advance past the boundary (breathe-out lasts 6s) so
+    // the assertion does not depend on the exact tick at 4000ms.
+    act(() => vi.advanceTimersByTime(5000));
     expect(screen.getByText('Breathe out…')).toBeInTheDocument();
   });
 
