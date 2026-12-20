@@ -8,6 +8,17 @@ const start = () =>
 const next = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
+// The pacer schedules each 1s tick from a useEffect, so one big
+// advanceTimersByTime inside a single act() only fires the first tick:
+// React does not flush effects (and schedule the next timeout) until
+// act() exits, by which time fake time has already jumped past it.
+// Advance one second per act() so each tick can schedule the next.
+const tickSeconds = (seconds: number) => {
+  for (let i = 0; i < seconds; i++) {
+    act(() => vi.advanceTimersByTime(1000));
+  }
+};
+
 describe('OneMinuteReset', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => {
@@ -57,10 +68,10 @@ describe('OneMinuteReset', () => {
     expect(screen.getByText('Breathe in…')).toBeInTheDocument();
     expect(screen.getByText('Breath 1 of 3')).toBeInTheDocument();
 
-    act(() => vi.advanceTimersByTime(5000)); // past the 4s in -> out boundary
+    tickSeconds(4); // 4s breathe-in -> breathe-out
     expect(screen.getByText('Breathe out…')).toBeInTheDocument();
 
-    act(() => vi.advanceTimersByTime(26000)); // past the rest of 3 x (4 + 6)s
+    tickSeconds(26); // rest of 3 x (4 + 6)s
     expect(
       screen.getByRole('heading', { name: 'Something cold' }),
     ).toBeInTheDocument();
@@ -78,9 +89,7 @@ describe('OneMinuteReset', () => {
     expect(screen.getByText('Breath 1 of 3')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
-    // 4s breathe-in; advance past the boundary (breathe-out lasts 6s) so
-    // the assertion does not depend on the exact tick at 4000ms.
-    act(() => vi.advanceTimersByTime(5000));
+    tickSeconds(4); // 4s breathe-in -> breathe-out
     expect(screen.getByText('Breathe out…')).toBeInTheDocument();
   });
 
