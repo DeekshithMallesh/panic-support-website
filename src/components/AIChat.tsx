@@ -51,7 +51,7 @@ import {
 } from '../lib/rateLimit';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { ChatMessage } from '../types';
-import { Card, EmptyState, PageHeader, SafetyNote, Screen, SkeletonCard, confirmDialog } from './ui';
+import { Card, EmptyState, SafetyNote, Screen, SkeletonCard, confirmDialog } from './ui';
 import {
   IconChat,
   IconCheck,
@@ -266,6 +266,7 @@ export default function AIChat({
   const supersedeRef = useRef<{ text: string; keylessId: string } | null>(null);
   const [showPrompts, setShowPrompts] = useState(false);
   const [showModelInfo, setShowModelInfo] = useState(false);
+  const [showRail, setShowRail] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const [listening, setListening] = useState(false);
@@ -727,15 +728,16 @@ export default function AIChat({
   // mobile), so banners above main shrink the chat instead of pushing its
   // bottom — and the side rail — below the fold.
   return (
-    <Screen className="flex h-full min-h-0 flex-col !pt-4 !pb-2 lg:!pt-6 lg:!pb-5">
+    <Screen className="flex h-full min-h-0 flex-col !max-w-[1680px] !pt-3 !pb-2 lg:!px-5 lg:!pt-3 lg:!pb-3">
       {/* Compact Header */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <PageHeader
-            kicker="Companion"
-            title="Reflection chat"
-            className="!mb-0"
-          />
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-baseline gap-2.5">
+          <span className="hidden text-[11px] font-medium uppercase tracking-[0.2em] text-glow-400 sm:inline">
+            Companion
+          </span>
+          <h1 className="font-display text-xl leading-tight font-medium text-mist-50 sm:text-2xl">
+            Reflection chat
+          </h1>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {onPanic && (
@@ -758,11 +760,19 @@ export default function AIChat({
               Reach someone
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setShowRail((v) => !v)}
+            aria-pressed={showRail}
+            className="hidden min-h-9 items-center rounded-full border border-white/10 px-3 text-xs font-medium text-mist-500 hover:text-mist-100 lg:inline-flex"
+          >
+            {showRail ? 'Hide support panel' : 'Show support panel'}
+          </button>
           {messages.length > 0 && (
             <button
               type="button"
               onClick={clearChat}
-              className="inline-flex min-h-11 items-center rounded-full border border-white/10 px-3 text-xs font-medium text-mist-500 hover:text-mist-100"
+              className="inline-flex min-h-9 items-center rounded-full border border-white/10 px-3 text-xs font-medium text-mist-500 hover:text-mist-100"
             >
               Clear
             </button>
@@ -771,18 +781,20 @@ export default function AIChat({
       </div>
 
       {/* Main Responsive Chat Workspace */}
-      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_18.5rem]">
+      <div
+        className={`grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-3 ${
+          showRail ? 'lg:grid-cols-[minmax(0,1fr)_16rem]' : 'lg:grid-cols-[minmax(0,1fr)]'
+        }`}
+      >
         {/* Chat Column */}
         <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl border border-night-700/80 bg-night-900/45 shadow-[0_10px_40px_rgba(0,0,0,0.12)]">
           {/* Compact Provider & Model Toolbar */}
-          <div className="border-b border-night-700/70 px-3 py-2.5 sm:px-4">
-            <p className="mb-2 text-xs leading-relaxed text-mist-500">
+          <div className="border-b border-night-700/70 px-3 py-2 sm:px-4">
+            <p className="mb-1.5 text-[11px] leading-snug text-mist-500">
               {provider === 'keyless'
                 ? 'Keyless AI: free, no key needed — can be slow or rate-limited at busy times.'
-                : 'My API key: uses your saved OpenRouter key from Settings.'}
-            </p>
-            <p className="mb-2 text-[11px] leading-relaxed text-mist-500">
-              {t('chat.privacyNote')}
+                : 'My API key: uses your saved OpenRouter key from Settings.'}{' '}
+              <span aria-hidden="true">·</span> {t('chat.privacyNote')}
             </p>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div
@@ -794,7 +806,7 @@ export default function AIChat({
                   type="button"
                   onClick={() => chooseProvider('keyless')}
                   aria-pressed={provider === 'keyless'}
-                  className={`min-h-9 rounded-xl px-3 text-xs font-semibold transition-colors ${
+                  className={`min-h-8 rounded-xl px-3 text-xs font-semibold transition-colors ${
                     provider === 'keyless'
                       ? 'bg-glow-400 text-night-950 shadow-sm'
                       : 'text-mist-500 hover:text-mist-100'
@@ -806,7 +818,7 @@ export default function AIChat({
                   type="button"
                   onClick={() => chooseProvider('own-key')}
                   aria-pressed={provider === 'own-key'}
-                  className={`min-h-9 rounded-xl px-3 text-xs font-semibold transition-colors ${
+                  className={`min-h-8 rounded-xl px-3 text-xs font-semibold transition-colors ${
                     provider === 'own-key'
                       ? 'bg-glow-400 text-night-950 shadow-sm'
                       : 'text-mist-500 hover:text-mist-100'
@@ -849,7 +861,7 @@ export default function AIChat({
                 phone & desktop, native buttons so keyboard/a11y work. */}
             {provider === 'keyless' && (
               <div
-                className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5"
+                className="mt-1.5 flex gap-1.5 overflow-x-auto pb-0.5"
                 role="group"
                 aria-label="Choose keyless AI model"
               >
@@ -861,7 +873,7 @@ export default function AIChat({
                       type="button"
                       onClick={() => chooseKeylessModel(m.id)}
                       aria-pressed={selected}
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
                         selected
                           ? 'border-glow-400/60 bg-glow-500/20 text-glow-300'
                           : 'border-night-700/70 bg-night-950/40 text-mist-500 hover:text-mist-100'
@@ -919,7 +931,7 @@ export default function AIChat({
           )}
 
           {/* Scrollable Message Transcript */}
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-3 sm:px-5 sm:py-4">
+          <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-3 py-3 sm:px-6">
             {sortedMessages.length === 0 && !loading && (
               <div className="py-2 text-center">
                 <EmptyState
@@ -974,19 +986,19 @@ export default function AIChat({
                   className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[88%] sm:max-w-[78%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-line wrap-anywhere ${
+                    className={`max-w-[92%] sm:max-w-[85%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-line wrap-anywhere ${
                       m.role === 'user'
                         ? 'rounded-br-md border border-glow-400/25 bg-glow-400/15 text-mist-50'
                         : 'rounded-bl-md border border-night-700/70 bg-night-800/80 text-mist-100'
                     }`}
                   >
-                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider opacity-70">
+                    <p className="mb-0.5 text-[9px] font-semibold uppercase tracking-wider opacity-70">
                       {m.role === 'user' ? 'You' : 'Reflection companion'}
                     </p>
                     {/* Trim so leading blank lines from a model reply do
                         not leave an empty gap at the top of the bubble. */}
                     {m.content.trim()}
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
                       {m.role === 'assistant' ? (
                         <div className="flex items-center gap-3">
                           {speechSupported && (
@@ -1045,7 +1057,7 @@ export default function AIChat({
 
             {sending && pendingUserText && (
               <div className="flex justify-end" data-testid="pending-user-message">
-                <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-glow-400/90 px-4 py-2.5 text-sm text-night-950 opacity-80">
+                <div className="max-w-[92%] sm:max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-glow-400/90 px-3.5 py-2 text-sm text-night-950 opacity-80">
                   {pendingUserText}
                 </div>
               </div>
@@ -1064,7 +1076,7 @@ export default function AIChat({
 
             {sending && slowReply && (
               <div className="flex justify-start">
-                <div className="max-w-[85%]">
+                <div className="max-w-[92%] sm:max-w-[85%]">
                   <SlowReplyNotice
                     {...(provider === 'keyless'
                       ? {
@@ -1147,7 +1159,7 @@ export default function AIChat({
           )}
 
           {/* Compact Composer */}
-          <div className="border-t border-night-700/70 bg-night-950/75 p-2.5 sm:p-3 rounded-b-3xl">
+          <div className="border-t border-night-700/70 bg-night-950/75 p-2 sm:p-2.5 rounded-b-3xl">
             <div className="flex w-full min-w-0 items-end gap-2">
               <button
                 type="button"
@@ -1202,7 +1214,7 @@ export default function AIChat({
               </button>
             </div>
 
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-mist-600">
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-mist-600">
               <div className="flex flex-wrap items-center gap-2">
                 {speechSupported && (
                   <button
@@ -1255,6 +1267,7 @@ export default function AIChat({
             prompts card was flex-1 inside this column, so on shorter
             viewports its content was squeezed/clipped at the bottom instead
             of the rail scrolling to reveal it. */}
+        {showRail && (
         <aside
           aria-label="Quick support and starter prompts"
           className="hidden min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overscroll-contain pb-1 pr-1 lg:flex"
@@ -1314,6 +1327,7 @@ export default function AIChat({
             <SafetyNote compact />
           </Card>
         </aside>
+        )}
       </div>
     </Screen>
   );

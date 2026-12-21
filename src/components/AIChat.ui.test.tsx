@@ -85,6 +85,28 @@ describe('AIChat transcript and model selector', () => {
     expect(localStorage.getItem('psw_keyless_model')).toBe('local:cbt-coach');
   });
 
+  it('lets the support panel hide so the chat can use the full width', () => {
+    render(<AIChat onSettings={() => undefined} />);
+
+    expect(
+      screen.getByRole('complementary', {
+        name: 'Quick support and starter prompts',
+      }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide support panel' }));
+    expect(
+      screen.queryByRole('complementary', {
+        name: 'Quick support and starter prompts',
+      }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show support panel' }));
+    expect(
+      screen.getByRole('complementary', {
+        name: 'Quick support and starter prompts',
+      }),
+    ).toBeInTheDocument();
+  });
+
   it('keeps the provider toggle and Info working without the dropdown', () => {
     render(<AIChat onSettings={() => undefined} />);
 
