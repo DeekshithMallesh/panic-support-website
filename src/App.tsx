@@ -319,7 +319,18 @@ function Shell() {
   const onChatScreen = tab === 'chat' && !moreView;
 
   return (
-    <div className={`min-h-dvh transition-[padding] ${navExpanded ? 'lg:pl-64' : 'lg:pl-20'}`}>
+    <div
+      className={`transition-[padding] ${navExpanded ? 'lg:pl-64' : 'lg:pl-20'} ${
+        onChatScreen
+          ? // Chat is a viewport-height app shell: the transcript and the
+            // side rail scroll inside it, so the page itself must not scroll
+            // (a 100dvh chat plus an in-flow footer left a blank scroll
+            // block and clipped the rail). Bottom padding reserves room for
+            // the fixed mobile tab bar; desktop uses a sidebar instead.
+            'flex h-dvh flex-col overflow-hidden pb-[calc(5.6rem+env(safe-area-inset-bottom))] lg:pb-0'
+          : 'min-h-dvh'
+      }`}
+    >
       {/* Hidden until focused; moves focus to the main landmark (#184). Handled in
           script, not as a plain #hash link, so the URL hash (admin route) stays untouched. */}
       <a
@@ -364,10 +375,16 @@ function Shell() {
       )}
 
       <OfflineNotice />
-      <main id="main-content" tabIndex={-1} className="outline-none">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className={`outline-none ${onChatScreen ? 'min-h-0 flex-1' : ''}`}
+      >
         <Suspense fallback={<LoadingFallback />}>{renderTab()}</Suspense>
       </main>
-      <AppFooter />
+      {/* No footer on the chat shell: it would sit below the fold and force
+          page scroll. Footer links stay on every other screen. */}
+      {!onChatScreen && <AppFooter />}
 
       {/* Emergency Alert Modal - shown when reach out button is clicked */}
       {showEmergencyAlert && (

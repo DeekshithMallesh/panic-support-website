@@ -85,6 +85,12 @@ const en = {
   'about.link': 'About this app, our story',
   'chat.privacyNote':
     'Privacy: cloud AI chat sends your messages to an external AI provider (Keyless AI or OpenRouter) to generate replies. The Offline CBT Guide stays fully on this device and sends nothing.',
+  'chat.autoRouteSwitching':
+    '{from} is busy right now — trying {to} instead. No need to resend your message.',
+  'chat.autoRouteSwitched':
+    '{from} was busy, so this reply came from {to}.',
+  'chat.autoRouteOffline':
+    'The free models are busy right now, so this reply came from the Offline CBT Guide on your device.',
   'auth.verifyTitle': 'Verify your email',
   'auth.verifyBody':
     'We sent a verification link to your email. Open it, then come back here. This keeps fake and bot accounts out of your space. Link sent to:',
@@ -354,6 +360,12 @@ const bn: Partial<Record<StringKey, string>> = {
   'about.link': 'এই অ্যাপ সম্পর্কে, আমাদের গল্প',
   'chat.privacyNote':
     'গোপনীয়তা: ক্লাউড AI চ্যাট উত্তর তৈরির জন্য আপনার বার্তা বাইরের AI প্রোভাইডারের কাছে পাঠায় (Keyless AI বা OpenRouter)। Offline CBT Guide সম্পূর্ণ এই ডিভাইসেই থাকে, কিছুই পাঠায় না।',
+  'chat.autoRouteSwitching':
+    '{from} এখন ব্যস্ত আছে — তার বদলে {to} দিয়ে চেষ্টা করছি। আপনার বার্তা আবার পাঠাতে হবে না।',
+  'chat.autoRouteSwitched':
+    '{from} ব্যস্ত ছিল, তাই এই উত্তরটি {to} থেকে এসেছে।',
+  'chat.autoRouteOffline':
+    'ফ্রি মডেলগুলো এখন ব্যস্ত আছে, তাই এই উত্তরটি আপনার ডিভাইসের Offline CBT Guide থেকে এসেছে।',
   'auth.verifyTitle': 'আপনার ইমেইল যাচাই করুন',
   'auth.verifyBody':
     'আমরা আপনার ইমেইলে একটি যাচাই লিংক পাঠিয়েছি। লিংকটি খুলে এখানে ফিরে আসুন। এতে ভুয়া ও বট অ্যাকাউন্ট আপনার জায়গায় ঢুকতে পারে না। লিংক পাঠানো হয়েছে:',
